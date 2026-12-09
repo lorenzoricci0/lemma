@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Accedi — Lemma</title>
+<link rel="stylesheet" href="../style.css">
+<script defer src="../math-config.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js"></script>
+<script type="module" src="../app.mjs"></script>
+</head>
+<body>
+<main class="content">
+<a class="back" href="../index.html" aria-label="Pagina principale">∞</a>
+<h1 id="login-title">Accedi</h1>
+<form id="login-form" class="login-form">
+  <label for="key" id="key-label">Token GitHub</label>
+  <input id="key" name="key" type="password" autocomplete="off" maxlength="1024" required autofocus>
+  <p class="muted">Usa un token GitHub limitato al repository del progetto, con permesso <code>Contents: Read and write</code>.</p>
+  <p class="muted">Il token rimane nella memoria di questa scheda. Ricaricando la pagina o chiudendola dovrai accedere nuovamente.</p>
+  <p><a id="create-token" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Crea un token su GitHub</a></p>
+  <button id="login-button" type="submit" disabled>Accedi</button>
+  <p id="login-status" class="muted" role="status" aria-live="polite"></p>
+</form>
+</main>
+</body>
+</html>

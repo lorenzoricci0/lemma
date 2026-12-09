@@ -1,0 +1,43 @@
+name: Pubblica la wiki
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verifica il generatore
+        run: python3 -m unittest discover -s tests -v
+      - name: Verifica editor e salvataggi GitHub
+        run: |
+          node tests/client-smoke.mjs
+          node tests/router-smoke.mjs
+      - name: Genera il sito
+        env:
+          MOL_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 scripts/build.py --output dist
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v4
+        id: deployment

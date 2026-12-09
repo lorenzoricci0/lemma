@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Articoli — Lemma</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="editor.css" data-editor-style>
+<script defer src="../math-config.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js"></script>
+<script type="module" src="../app.mjs"></script>
+</head>
+<body>
+<header class="panel-header">
+  <a href="../index.html">∞ <span>Lemma</span></a>
+  <a id="return-to-page" href="../index.html">Torna alla pagina</a>
+</header>
+<main class="workspace">
+  <aside class="library" aria-labelledby="library-title">
+    <h1 id="library-title" class="panel-title">Articoli</h1>
+    <button id="new-article" type="button">Nuovo articolo</button>
+    <ul id="article-list" aria-label="Articoli salvati"></ul>
+    <p id="connection-status" class="muted" role="status">Apertura della raccolta…</p>
+  </aside>
+  <section class="editing" aria-labelledby="editor-title">
+    <div class="editing-heading">
+      <h2 id="editor-title" class="panel-title">Editor</h2>
+      <div class="actions">
+        <button id="new-exercises" type="button" hidden>Aggiungi esercizi</button>
+        <a id="open-page" hidden>Apri pagina</a>
+        <button id="save" type="submit" form="article-form" disabled>Salva</button>
+      </div>
+    </div>
+    <p id="save-status" class="muted" role="status" aria-live="polite"></p>
+    <form id="article-form">
+      <fieldset id="fields" disabled>
+        <label for="title">Titolo</label>
+        <input id="title" name="title" maxlength="200" autocomplete="off" required>
+        <div id="parent-field" hidden>
+          <label for="parent">Articolo di appartenenza</label>
+          <select id="parent" name="parent"></select>
+        </div>
+        <label for="note">Nota sotto il titolo <span class="muted">(facoltativa)</span></label>
+        <input id="note" name="note" maxlength="500" placeholder="Ad esempio: Quinto anno" autocomplete="off">
+        <div class="source-heading">
+          <label for="body">Testo</label>
+          <details class="syntax-help"><summary>Come scrivere</summary>
+            <p>Scrivi normalmente. Per i titoli usa <code>## Titolo</code>, per i sottotitoli <code>### Titolo</code>. Separa i paragrafi con una riga vuota.</p>
+            <p>Formule nel testo: <code>\(x^2\)</code> oppure <code>$x^2$</code>.<br>Formule separate: <code>\[f(x)=\frac{x+1}{x-2}\]</code> oppure <code>$$f(x)=\frac{x+1}{x-2}$$</code>.</p>
+            <p>Link: <code>[Funzioni](../funzioni/index.html)</code>. Liste: <code>- voce</code>. Corsivo: <code>*testo*</code>; grassetto: <code>**testo**</code>.</p>
+            <p>Nella pagina principale, <code>{{articoli}}</code> inserisce l’elenco aggiornato delle voci.</p>
+          </details>
+        </div>
+        <div class="toolbar" role="group" aria-label="Inserisci nel testo">
+          <button type="button" data-insert="heading">Titolo</button>
+          <button type="button" data-insert="inline">Formula nel testo</button>
+          <button type="button" data-insert="display">Formula separata</button>
+          <button type="button" data-insert="fraction">Frazione</button>
+          <button type="button" data-insert="link">Collegamento</button>
+        </div>
+        <textarea id="body" name="body" spellcheck="false" aria-describedby="draft-note" required></textarea>
+        <p id="draft-note" class="muted">Le modifiche non salvate vengono recuperate in questo browser. «Salva» registra la modifica su GitHub; la pubblicazione del sito segue automaticamente.</p>
+      </fieldset>
+    </form>
+  </section>
+  <section class="preview-panel" aria-labelledby="preview-title">
+    <div class="preview-heading">
+      <h2 id="preview-title" class="panel-title">Anteprima</h2>
+      <span id="preview-status" class="muted" role="status"></span>
+    </div>
+    <div id="preview" class="editor-preview"><p class="muted">Apri un articolo oppure creane uno.</p></div>
+  </section>
+</main>
+<noscript><p>Il pannello richiede JavaScript. Le pagine degli articoli restano consultabili senza il pannello.</p></noscript>
+</body>
+</html>

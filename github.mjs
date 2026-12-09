@@ -1,0 +1,110 @@
+import {validateDocument, documentURL, sectionDocument, mergeSection, renderDocument} from './content.mjs';
+
+export function createRepositoryClient(config, fetcher = globalThis.fetch.bind(globalThis)) {
+  let token = '', documents = [];
+  const configured = /^[a-z0-9-]+$/i.test(config.owner || '') && /^[a-z0-9_.-]+$/i.test(config.repo || '') && !!config.branch;
+  const repositoryPath = `/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}`;
+  const encode = text => {
+    const bytes = new TextEncoder().encode(text); let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  };
+  const decode = content => new TextDecoder().decode(Uint8Array.from(atob(content.replace(/\s/g, '')), c => c.charCodeAt(0)));
+
+  async function request(path, {method = 'GET', data, credential = token, missing = false} = {}) {
+    if (!configured) throw new Error('Il sito non è ancora collegato al repository GitHub.');
+    if (!credential) { const error = new Error('Accedi con il token GitHub.'); error.status = 401; throw error; }
+    let response;
+    try {
+      response = await fetcher('https://api.github.com' + repositoryPath + path, {
+        method, cache: 'no-store', credentials: 'omit', redirect: 'error',
+        headers: {Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + credential, 'X-GitHub-Api-Version': '2022-11-28', ...(data ? {'Content-Type': 'application/json'} : {})},
+        ...(data ? {body: JSON.stringify(data)} : {})
+      });
+    } catch { throw new Error('GitHub non è raggiungibile. Le modifiche non salvate restano nella bozza.'); }
+    if (missing && response.status === 404) return null;
+    if (!response.ok) {
+      const messages = {
+        401: 'Token non valido o scaduto. Accedi nuovamente.',
+        403: 'GitHub ha rifiutato la richiesta. Controlla il permesso Contents: Read and write, la scadenza del token e i limiti delle API.',
+        404: 'Repository o branch non raggiungibile. Controlla la configurazione e i repository autorizzati dal token.',
+        409: 'La pagina è stata modificata altrove. Riaprila prima di salvare; la tua bozza è conservata.',
+        422: 'GitHub non ha accettato il salvataggio: il nome può essere già presente oppure il branch può essere protetto.',
+        429: 'Troppe richieste a GitHub. Attendi prima di riprovare.'
+      };
+      if (response.status === 401) { token = ''; documents = []; }
+      const error = new Error(messages[response.status] || 'Operazione GitHub non riuscita. Riprova.'); error.status = response.status; throw error;
+    }
+    return response.json();
+  }
+
+  const filePath = id => '/contents/contenuti/' + encodeURIComponent(id) + '.json';
+  async function read(id, missing = false) {
+    const file = await request(filePath(id) + '?ref=' + encodeURIComponent(config.branch), {missing});
+    if (!file) return null;
+    if (file.type !== 'file' || file.encoding !== 'base64' || typeof file.content !== 'string') throw new Error('Sorgente non leggibile nel repository.');
+    const doc = JSON.parse(decode(file.content));
+    if (doc.id !== id) throw new Error('Identificativo del sorgente non coerente con il nome del file.');
+    return {...doc, revision: file.sha, url: documentURL(doc)};
+  }
+  const clone = value => structuredClone(value);
+  const conflict = () => { const error = new Error('La pagina esiste già o è stata modificata altrove. Riaprila prima di salvare; la tua bozza è conservata.'); error.status = 409; return error; };
+
+  return {
+    get configured() { return configured; },
+    get authenticated() { return !!token; },
+    get namespace() { return `${config.owner}/${config.repo}/${config.branch}`; },
+    get snapshot() { return clone(documents); },
+    async login(candidate) {
+      candidate = candidate.trim();
+      if (!candidate || candidate.length > 1024) throw new Error('Inserisci il token GitHub.');
+      const repository = await request('', {credential: candidate});
+      if (repository.permissions?.push === false) throw new Error('Questo account non ha accesso in scrittura al repository.');
+      await request('/branches/' + encodeURIComponent(config.branch), {credential: candidate});
+      token = candidate; documents = [];
+    },
+    logout() { token = ''; documents = []; },
+    async list() {
+      const files = await request('/contents/contenuti?ref=' + encodeURIComponent(config.branch));
+      if (!Array.isArray(files)) throw new Error('Cartella dei contenuti non valida.');
+      const names = files.filter(f => f.type === 'file' && /^[a-z0-9]+(?:-{1,2}[a-z0-9]+)*\.json$/.test(f.name)).map(f => f.name.slice(0, -5)).sort();
+      const loaded = await Promise.all(names.map(id => read(id)));
+      for (const doc of loaded) validateDocument(doc, loaded);
+      documents = loaded;
+      return clone(documents);
+    },
+    section(id, anchor) {
+      const doc = documents.find(d => d.id === id);
+      if (!doc) throw new Error('Articolo non trovato. Riapri la raccolta.');
+      return sectionDocument(clone(doc), anchor);
+    },
+    preview(payload, siteURL) {
+      let doc = validateDocument(payload, documents);
+      if (payload.section) {
+        const original = documents.find(d => d.id === doc.id);
+        doc = validateDocument(mergeSection(original, payload), documents);
+      }
+      const all = documents.filter(d => d.id !== doc.id).concat(doc);
+      return {html: renderDocument(doc, all, siteURL), url: documentURL(doc)};
+    },
+    async save(payload) {
+      let doc = validateDocument(payload, documents);
+      const latest = await read(doc.id, true);
+      if (latest) {
+        if (latest.revision !== payload.revision) throw conflict();
+        if (latest.kind !== doc.kind || latest.parent !== doc.parent) throw new Error('Tipo e articolo di appartenenza non possono cambiare.');
+        if (payload.section) doc = validateDocument(mergeSection(latest, payload), documents);
+      } else if (payload.revision || payload.section) throw conflict();
+      const result = await request(filePath(doc.id), {
+        method: 'PUT', data: {
+          message: `${latest ? 'Aggiorna' : 'Crea'} ${doc.title}${payload.section ? ' — sezione ' + payload.section : ''}`,
+          content: encode(JSON.stringify(doc, null, 2) + '\n'), branch: config.branch,
+          ...(latest ? {sha: latest.revision} : {})
+        }
+      });
+      const saved = {...doc, revision: result.content.sha, url: documentURL(doc), commitURL: result.commit.html_url};
+      documents = documents.filter(d => d.id !== doc.id).concat(saved).sort((a, b) => a.id.localeCompare(b.id));
+      return clone(saved);
+    }
+  };
+}

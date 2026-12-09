@@ -1,0 +1,8 @@
+{
+  "id": "home",
+  "title": "Lemma",
+  "note": "Una raccolta gratuita e aperta di matematica",
+  "kind": "home",
+  "parent": "",
+  "body": "Articoli di matematica, esercizi e riferimenti.\n\n## Quinto anno delle superiori {#argomenti}\n\n{{articoli}}\n\nLa voce sulle funzioni e la sua pagina di esercizi sono esempi dimostrativi della struttura.\n\n## Analisi 1 {#analisi-1}\n\nIn seguito, gli articoli potranno collegarsi ad approfondimenti universitari sugli stessi argomenti.\n\n## Contribuire {#contribuire}\n\nLa raccolta può accogliere testi originali, correzioni, esercizi e risorse esterne. Ogni materiale esterno deve indicare autore o fonte, formato e licenza, quando dichiarata.\n\nLe indicazioni per aggiungere una voce sono nel file CONTRIBUTING.md del progetto."
+}

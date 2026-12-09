@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Funzioni — Lemma</title>
+<link rel="stylesheet" href="../../style.css">
+<script type="module" src="../../app.mjs"></script>
+<script defer src="../../math-config.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js"></script>
+</head>
+<body data-document-id="funzioni">
+<main class="content">
+<header class="article-header">
+<nav class="article-nav" aria-label="Navigazione dell’articolo">
+<a class="back" href="../../index.html" aria-label="Pagina principale">∞</a>
+<a href="esercizi.html">Esercizi</a>
+</nav>
+<h1>Funzioni</h1>
+<p class="post-date muted">Quinto anno · Bozza dimostrativa originale</p>
+</header>
+<article>
+<h2 id="definizione">Definizione</h2>
+<p>Una <em>funzione</em> da un insieme \(A\) a un insieme \(B\) è una legge che associa a ogni elemento di \(A\) uno e un solo elemento di \(B\). Si scrive</p>
+<p>\[f\colon A\longrightarrow B,\qquad x\longmapsto f(x).\]</p>
+<h2 id="dominio">Dominio e codominio</h2>
+<p>L’insieme \(A\) è il <em>dominio</em> della funzione, mentre \(B\) è il <em>codominio</em>.</p>
+<p>Quando una funzione reale è data da un’espressione senza specificare il dominio, si cerca di solito il suo dominio naturale: l’insieme dei numeri reali per cui l’espressione è definita.</p>
+<p>Per esempio, l’espressione</p>
+<p>\[f(x)=\frac{x+1}{x-2}\]</p>
+<p>è definita quando il denominatore è diverso da zero. Quindi</p>
+<p>\[x-2\ne 0\quad\Longleftrightarrow\quad x\ne 2,\qquad D_f=\mathbb{R}\setminus\{2\}.\]</p>
+<h2 id="immagine">Immagine</h2>
+<p>L’<em>immagine</em> di \(f\) è l’insieme dei valori effettivamente assunti dalla funzione:</p>
+<p>\[\operatorname{Im}(f)=\{f(x)\mid x\in A\}\subseteq B.\]</p>
+<p><em>Osservazione.</em> Immagine e codominio non coincidono necessariamente: un elemento del codominio può non essere il valore di \(f(x)\) per alcun \(x\) del dominio.</p>
+<h2 id="esempio">Esempio</h2>
+<p>Consideriamo la funzione</p>
+<p>\[g\colon\mathbb{R}\longrightarrow\mathbb{R},\qquad g(x)=x^2.\]</p>
+<p>Dominio e codominio sono entrambi \(\mathbb{R}\). Poiché \(x^2\geq 0\) per ogni numero reale \(x\), l’immagine contiene soltanto numeri non negativi. Viceversa, ogni \(y\geq 0\) si ottiene scegliendo \(x=\sqrt{y}\). Pertanto</p>
+<p>\[\operatorname{Im}(g)=[0,+\infty).\]</p>
+</article>
+</main>
+</body>
+</html>
