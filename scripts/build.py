@@ -127,7 +127,7 @@ def render_markdown(source):
             flush_paragraph()
             flush_list()
             level, title, explicit = heading.groups()
-            plain_title = re.sub('\x00M(\d+)\x00', lambda m: html.unescape(formulas[int(m[1])]), title)
+            plain_title = re.sub(r'\x00M(\d+)\x00', lambda m: html.unescape(formulas[int(m[1])]), title)
             anchor = explicit or slug(plain_title) or 'sezione'
             base, count = anchor, 2
             while anchor in used_ids:
@@ -148,7 +148,7 @@ def render_markdown(source):
     flush_paragraph()
     flush_list()
     result = '\n'.join(output)
-    return re.sub('\x00M(\d+)\x00', lambda m: formulas[int(m[1])], result)
+    return re.sub(r'\x00M(\d+)\x00', lambda m: formulas[int(m[1])], result)
 
 
 def article_listing(all_docs):

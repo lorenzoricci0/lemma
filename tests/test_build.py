@@ -15,24 +15,43 @@ FIXTURES = json.loads((ROOT / 'tests/documents.json').read_text())
 
 
 class BuildTests(unittest.TestCase):
+    def setUp(self):
+        # I controlli del codice usano una raccolta isolata. I contenuti scritti
+        # dal sito non devono cambiare il numero atteso di fixture dei test.
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name) / 'project'
+        self.root.mkdir()
+        for name in ('style.css', 'math-config.js', 'content.mjs', 'github.mjs', 'app.mjs', 'wiki.mjs', 'home.json', 'site-config.json'):
+            shutil.copy2(ROOT / name, self.root / name)
+        for name in ('admin', 'accedi'):
+            shutil.copytree(ROOT / name, self.root / name)
+        (self.root / 'contenuti').mkdir()
+        for doc in FIXTURES:
+            (self.root / 'contenuti' / (doc['id'] + '.json')).write_text(json.dumps(doc))
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
     def test_build_only_public_files_and_configure_repository(self):
+        for path in (self.root / 'contenuti').glob('*.json'):
+            path.unlink()
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary)
-            original_config = (ROOT / 'site-config.json').read_text()
-            builder.build(ROOT, output, repository='example/wiki', branch='main')
+            original_config = (self.root / 'site-config.json').read_text()
+            builder.build(self.root, output, repository='example/wiki', branch='main')
             self.assertEqual(json.loads((output / 'site-config.json').read_text()), {'owner': 'example', 'repo': 'wiki', 'branch': 'main'})
             for private in ('contenuti', 'scripts', 'tests', '.private', '.history', '.env', 'wsgi.py'):
                 self.assertFalse((output / private).exists(), private)
             self.assertTrue((output / 'home.json').is_file())
             self.assertTrue((output / 'app.mjs').is_file())
-            self.assertEqual((ROOT / 'site-config.json').read_text(), original_config)
+            self.assertEqual((self.root / 'site-config.json').read_text(), original_config)
             self.assertFalse((output / 'articoli/funzioni/index.html').exists())
             self.assertIn('Non ci sono ancora articoli', (output / 'index.html').read_text())
             self.assertNotIn('dimostrativ', (output / 'index.html').read_text())
             # Una nuova compilazione non ripubblica le pagine eliminate.
             stale = output / 'articoli/vecchia/index.html'
             stale.parent.mkdir(parents=True); stale.write_text('Vecchia pagina')
-            builder.build(ROOT, output)
+            builder.build(self.root, output)
             self.assertFalse(stale.exists())
 
     def test_all_generated_local_links_and_assets_exist(self):
@@ -45,12 +64,12 @@ class BuildTests(unittest.TestCase):
                     link = attrs.get('href') or attrs.get('src')
                     if link: self.links.append(link)
         with tempfile.TemporaryDirectory() as temporary:
-            output = Path(temporary).resolve(); builder.build(ROOT, output)
+            output = Path(temporary).resolve(); builder.build(self.root, output)
             pages = {}
             for file in output.rglob('*.html'):
                 parser = Links(); parser.feed(file.read_text())
                 self.assertEqual(len(parser.ids), len(set(parser.ids))); pages[file] = parser
-            self.assertEqual(len(pages), 3)
+            self.assertEqual(len(pages), len(builder.documents(self.root)) + 3)
             for file, page in pages.items():
                 for link in page.links:
                     url = urlsplit(link)
@@ -58,6 +77,21 @@ class BuildTests(unittest.TestCase):
                     target = (file.parent / url.path).resolve() if url.path else file
                     self.assertTrue(target.exists(), (file, link))
                     if url.fragment: self.assertIn(url.fragment, pages[target].ids)
+
+    def test_adding_pages_does_not_block_publication(self):
+        # Regressione: il vecchio controllo confrontava il totale con una
+        # costante, bloccando ogni pubblicazione successiva a una nuova voce.
+        for count in (1, 4):
+            for index in range(count):
+                doc = dict(FIXTURES[0], id='nuova-' + str(index), title='Nuova ' + str(index), body='Testo originale.', parent='')
+                (self.root / 'contenuti' / (doc['id'] + '.json')).write_text(json.dumps(doc))
+            with tempfile.TemporaryDirectory() as temporary:
+                output = Path(temporary)
+                builder.build(self.root, output)
+                pages = list(output.rglob('*.html'))
+                self.assertEqual(len(pages), len(builder.documents(self.root)) + 3)
+                self.assertTrue((output / 'articoli/nuova-0/index.html').is_file())
+                self.assertIn('Nuova 0', (output / 'index.html').read_text())
 
     def test_every_section_including_intro_is_accessible(self):
         source = 'Testo introduttivo.\n\n## Definizione\nSenza riga vuota.\n\n\\[x^2\\]\n\n### Dettagli\nTesto.\n\n#### Osservazione\nAltro.\n\n## Finale\nFine.'
