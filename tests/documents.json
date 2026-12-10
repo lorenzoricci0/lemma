@@ -1,0 +1,22 @@
+[
+  {
+    "id": "funzioni",
+    "title": "Funzioni",
+    "note": "Quinto anno · Bozza dimostrativa originale",
+    "kind": "article",
+    "parent": "",
+    "body": "## Definizione\n\nUna *funzione* da un insieme \\(A\\) a un insieme \\(B\\) è una legge che associa a ogni elemento di \\(A\\) uno e un solo elemento di \\(B\\). Si scrive\n\n\\[f\\colon A\\longrightarrow B,\\qquad x\\longmapsto f(x).\\]\n\n## Dominio e codominio {#dominio}\n\nL’insieme \\(A\\) è il *dominio* della funzione, mentre \\(B\\) è il *codominio*.\n\nQuando una funzione reale è data da un’espressione senza specificare il dominio, si cerca di solito il suo dominio naturale: l’insieme dei numeri reali per cui l’espressione è definita.\n\nPer esempio, l’espressione\n\n\\[f(x)=\\frac{x+1}{x-2}\\]\n\nè definita quando il denominatore è diverso da zero. Quindi\n\n\\[x-2\\ne 0\\quad\\Longleftrightarrow\\quad x\\ne 2,\\qquad D_f=\\mathbb{R}\\setminus\\{2\\}.\\]\n\n## Immagine {#immagine}\n\nL’*immagine* di \\(f\\) è l’insieme dei valori effettivamente assunti dalla funzione:\n\n\\[\\operatorname{Im}(f)=\\{f(x)\\mid x\\in A\\}\\subseteq B.\\]\n\n*Osservazione.* Immagine e codominio non coincidono necessariamente: un elemento del codominio può non essere il valore di \\(f(x)\\) per alcun \\(x\\) del dominio.\n\n## Esempio {#esempio}\n\nConsideriamo la funzione\n\n\\[g\\colon\\mathbb{R}\\longrightarrow\\mathbb{R},\\qquad g(x)=x^2.\\]\n\nDominio e codominio sono entrambi \\(\\mathbb{R}\\). Poiché \\(x^2\\geq 0\\) per ogni numero reale \\(x\\), l’immagine contiene soltanto numeri non negativi. Viceversa, ogni \\(y\\geq 0\\) si ottiene scegliendo \\(x=\\sqrt{y}\\). Pertanto\n\n\\[\\operatorname{Im}(g)=[0,+\\infty).\\]",
+    "group": "Analisi",
+    "order": 100
+  },
+  {
+    "id": "funzioni--esercizi",
+    "title": "Funzioni: esercizi",
+    "note": "Quinto anno · Esercizi dimostrativi originali",
+    "kind": "exercises",
+    "parent": "funzioni",
+    "body": "## Determinare il dominio {#dominio}\n\nTrova il dominio naturale della funzione reale\n\n\\[f(x)=\\frac{x+1}{x-2}.\\]\n\n### Soluzione\n\nUna frazione è definita quando il denominatore è diverso da zero. Imponiamo quindi\n\n\\[x-2\\ne 0\\quad\\Longleftrightarrow\\quad x\\ne 2.\\]\n\nNon ci sono altre restrizioni. Il dominio è\n\n\\[D_f=\\mathbb{R}\\setminus\\{2\\}=(-\\infty,2)\\cup(2,+\\infty).\\]\n\n## Determinare l’immagine {#immagine}\n\nTrova l’immagine della funzione\n\n\\[g\\colon\\mathbb{R}\\longrightarrow\\mathbb{R},\\qquad g(x)=x^2-1.\\]\n\n### Soluzione\n\nPer ogni \\(x\\in\\mathbb{R}\\) si ha \\(x^2\\geq 0\\), dunque\n\n\\[g(x)=x^2-1\\geq -1.\\]\n\nViceversa, per ogni \\(y\\geq -1\\) possiamo scegliere \\(x=\\sqrt{y+1}\\), ottenendo\n\n\\[g\\!\\left(\\sqrt{y+1}\\right)=\\left(\\sqrt{y+1}\\right)^2-1=y.\\]\n\nQuindi tutti e soli i valori maggiori o uguali a \\(-1\\) sono assunti dalla funzione:\n\n\\[\\operatorname{Im}(g)=[-1,+\\infty).\\]",
+    "group": "Analisi",
+    "order": 100
+  }
+]

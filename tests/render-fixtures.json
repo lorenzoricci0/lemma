@@ -4,6 +4,13 @@
     "html": "<h2 id=\"dominio\">Determinare il dominio</h2>\n<p>Trova il dominio naturale della funzione reale</p>\n<p>\\[f(x)=\\frac{x+1}{x-2}.\\]</p>\n<h3 id=\"soluzione\">Soluzione</h3>\n<p>Una frazione è definita quando il denominatore è diverso da zero. Imponiamo quindi</p>\n<p>\\[x-2\\ne 0\\quad\\Longleftrightarrow\\quad x\\ne 2.\\]</p>\n<p>Non ci sono altre restrizioni. Il dominio è</p>\n<p>\\[D_f=\\mathbb{R}\\setminus\\{2\\}=(-\\infty,2)\\cup(2,+\\infty).\\]</p>\n<h2 id=\"immagine\">Determinare l’immagine</h2>\n<p>Trova l’immagine della funzione</p>\n<p>\\[g\\colon\\mathbb{R}\\longrightarrow\\mathbb{R},\\qquad g(x)=x^2-1.\\]</p>\n<h3 id=\"soluzione-2\">Soluzione</h3>\n<p>Per ogni \\(x\\in\\mathbb{R}\\) si ha \\(x^2\\geq 0\\), dunque</p>\n<p>\\[g(x)=x^2-1\\geq -1.\\]</p>\n<p>Viceversa, per ogni \\(y\\geq -1\\) possiamo scegliere \\(x=\\sqrt{y+1}\\), ottenendo</p>\n<p>\\[g\\!\\left(\\sqrt{y+1}\\right)=\\left(\\sqrt{y+1}\\right)^2-1=y.\\]</p>\n<p>Quindi tutti e soli i valori maggiori o uguali a \\(-1\\) sono assunti dalla funzione:</p>\n<p>\\[\\operatorname{Im}(g)=[-1,+\\infty).\\]</p>",
     "sections": [
       {
+        "anchor": "__intro",
+        "title": "Introduzione",
+        "start": 0,
+        "end": 0,
+        "level": 0
+      },
+      {
         "anchor": "dominio",
         "title": "Determinare il dominio",
         "start": 0,
@@ -37,6 +44,13 @@
     "source": "## Definizione\n\nUna *funzione* da un insieme \\(A\\) a un insieme \\(B\\) è una legge che associa a ogni elemento di \\(A\\) uno e un solo elemento di \\(B\\). Si scrive\n\n\\[f\\colon A\\longrightarrow B,\\qquad x\\longmapsto f(x).\\]\n\n## Dominio e codominio {#dominio}\n\nL’insieme \\(A\\) è il *dominio* della funzione, mentre \\(B\\) è il *codominio*.\n\nQuando una funzione reale è data da un’espressione senza specificare il dominio, si cerca di solito il suo dominio naturale: l’insieme dei numeri reali per cui l’espressione è definita.\n\nPer esempio, l’espressione\n\n\\[f(x)=\\frac{x+1}{x-2}\\]\n\nè definita quando il denominatore è diverso da zero. Quindi\n\n\\[x-2\\ne 0\\quad\\Longleftrightarrow\\quad x\\ne 2,\\qquad D_f=\\mathbb{R}\\setminus\\{2\\}.\\]\n\n## Immagine {#immagine}\n\nL’*immagine* di \\(f\\) è l’insieme dei valori effettivamente assunti dalla funzione:\n\n\\[\\operatorname{Im}(f)=\\{f(x)\\mid x\\in A\\}\\subseteq B.\\]\n\n*Osservazione.* Immagine e codominio non coincidono necessariamente: un elemento del codominio può non essere il valore di \\(f(x)\\) per alcun \\(x\\) del dominio.\n\n## Esempio {#esempio}\n\nConsideriamo la funzione\n\n\\[g\\colon\\mathbb{R}\\longrightarrow\\mathbb{R},\\qquad g(x)=x^2.\\]\n\nDominio e codominio sono entrambi \\(\\mathbb{R}\\). Poiché \\(x^2\\geq 0\\) per ogni numero reale \\(x\\), l’immagine contiene soltanto numeri non negativi. Viceversa, ogni \\(y\\geq 0\\) si ottiene scegliendo \\(x=\\sqrt{y}\\). Pertanto\n\n\\[\\operatorname{Im}(g)=[0,+\\infty).\\]",
     "html": "<h2 id=\"definizione\">Definizione</h2>\n<p>Una <em>funzione</em> da un insieme \\(A\\) a un insieme \\(B\\) è una legge che associa a ogni elemento di \\(A\\) uno e un solo elemento di \\(B\\). Si scrive</p>\n<p>\\[f\\colon A\\longrightarrow B,\\qquad x\\longmapsto f(x).\\]</p>\n<h2 id=\"dominio\">Dominio e codominio</h2>\n<p>L’insieme \\(A\\) è il <em>dominio</em> della funzione, mentre \\(B\\) è il <em>codominio</em>.</p>\n<p>Quando una funzione reale è data da un’espressione senza specificare il dominio, si cerca di solito il suo dominio naturale: l’insieme dei numeri reali per cui l’espressione è definita.</p>\n<p>Per esempio, l’espressione</p>\n<p>\\[f(x)=\\frac{x+1}{x-2}\\]</p>\n<p>è definita quando il denominatore è diverso da zero. Quindi</p>\n<p>\\[x-2\\ne 0\\quad\\Longleftrightarrow\\quad x\\ne 2,\\qquad D_f=\\mathbb{R}\\setminus\\{2\\}.\\]</p>\n<h2 id=\"immagine\">Immagine</h2>\n<p>L’<em>immagine</em> di \\(f\\) è l’insieme dei valori effettivamente assunti dalla funzione:</p>\n<p>\\[\\operatorname{Im}(f)=\\{f(x)\\mid x\\in A\\}\\subseteq B.\\]</p>\n<p><em>Osservazione.</em> Immagine e codominio non coincidono necessariamente: un elemento del codominio può non essere il valore di \\(f(x)\\) per alcun \\(x\\) del dominio.</p>\n<h2 id=\"esempio\">Esempio</h2>\n<p>Consideriamo la funzione</p>\n<p>\\[g\\colon\\mathbb{R}\\longrightarrow\\mathbb{R},\\qquad g(x)=x^2.\\]</p>\n<p>Dominio e codominio sono entrambi \\(\\mathbb{R}\\). Poiché \\(x^2\\geq 0\\) per ogni numero reale \\(x\\), l’immagine contiene soltanto numeri non negativi. Viceversa, ogni \\(y\\geq 0\\) si ottiene scegliendo \\(x=\\sqrt{y}\\). Pertanto</p>\n<p>\\[\\operatorname{Im}(g)=[0,+\\infty).\\]</p>",
     "sections": [
+      {
+        "anchor": "__intro",
+        "title": "Introduzione",
+        "start": 0,
+        "end": 0,
+        "level": 0
+      },
       {
         "anchor": "definizione",
         "title": "Definizione",
@@ -72,6 +86,13 @@
     "html": "<p>Articoli di matematica, esercizi e riferimenti.</p>\n<h2 id=\"argomenti\">Quinto anno delle superiori</h2>\n<p>{{articoli}}</p>\n<p>La voce sulle funzioni e la sua pagina di esercizi sono esempi dimostrativi della struttura.</p>\n<h2 id=\"analisi-1\">Analisi 1</h2>\n<p>In seguito, gli articoli potranno collegarsi ad approfondimenti universitari sugli stessi argomenti.</p>\n<h2 id=\"contribuire\">Contribuire</h2>\n<p>La raccolta può accogliere testi originali, correzioni, esercizi e risorse esterne. Ogni materiale esterno deve indicare autore o fonte, formato e licenza, quando dichiarata.</p>\n<p>Le indicazioni per aggiungere una voce sono nel file CONTRIBUTING.md del progetto.</p>",
     "sections": [
       {
+        "anchor": "__intro",
+        "title": "Introduzione",
+        "start": 0,
+        "end": 49,
+        "level": 0
+      },
+      {
         "anchor": "argomenti",
         "title": "Quinto anno delle superiori",
         "start": 49,
@@ -99,6 +120,13 @@
     "html": "<h2 id=\"somma-a-b\">Somma \\(a+b\\)</h2>\n<p>\\[\\begin{aligned} f(x)&amp;=\\frac{x_1}{x_2}\\\\ g(x)&amp;=x^2\\end{aligned}\\]</p>\n<h2 id=\"somma\">Somma</h2>\n<ul>\n<li>Prima</li>\n<li>Seconda</li>\n</ul>\n<ol>\n<li>Una</li>\n<li>Due</li>\n</ol>",
     "sections": [
       {
+        "anchor": "__intro",
+        "title": "Introduzione",
+        "start": 0,
+        "end": 0,
+        "level": 0
+      },
+      {
         "anchor": "somma-a-b",
         "title": "Somma \\(a+b\\)",
         "start": 0,
@@ -118,6 +146,13 @@
     "source": "## Titolo\n\n**Nota** e *testo*. [Link](https://example.com/a?b=1&c=2).\n\n## Titolo",
     "html": "<h2 id=\"titolo\">Titolo</h2>\n<p><strong>Nota</strong> e <em>testo</em>. <a href=\"https://example.com/a?b=1&amp;c=2\">Link</a>.</p>\n<h2 id=\"titolo-2\">Titolo</h2>",
     "sections": [
+      {
+        "anchor": "__intro",
+        "title": "Introduzione",
+        "start": 0,
+        "end": 0,
+        "level": 0
+      },
       {
         "anchor": "titolo",
         "title": "Titolo",
@@ -139,11 +174,93 @@
     "html": "<h2 id=\"sicurezza\">Sicurezza</h2>\n<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>\n<p>bad</p>\n<p>Valore $x_1$</p>\n<p>$$x^2$$</p>",
     "sections": [
       {
+        "anchor": "__intro",
+        "title": "Introduzione",
+        "start": 0,
+        "end": 0,
+        "level": 0
+      },
+      {
         "anchor": "sicurezza",
         "title": "Sicurezza",
         "start": 0,
         "end": 87,
         "level": 2
+      }
+    ]
+  },
+  {
+    "source": "Introduzione senza titolo.\n\n## Definizione {#definizione}\nTesto senza riga vuota.\n\n### Dettaglio\nTesto.\n\n#### Altri dettagli\nAltro.\n\n## Finale\nFine.",
+    "html": "<p>Introduzione senza titolo.</p>\n<h2 id=\"definizione\">Definizione</h2>\n<p>Testo senza riga vuota.</p>\n<h3 id=\"dettaglio\">Dettaglio</h3>\n<p>Testo.</p>\n<h4 id=\"altri-dettagli\">Altri dettagli</h4>\n<p>Altro.</p>\n<h2 id=\"finale\">Finale</h2>\n<p>Fine.</p>",
+    "sections": [
+      {
+        "anchor": "__intro",
+        "title": "Introduzione",
+        "start": 0,
+        "end": 28,
+        "level": 0
+      },
+      {
+        "anchor": "definizione",
+        "title": "Definizione",
+        "start": 28,
+        "end": 133,
+        "level": 2
+      },
+      {
+        "anchor": "dettaglio",
+        "title": "Dettaglio",
+        "start": 83,
+        "end": 133,
+        "level": 3
+      },
+      {
+        "anchor": "altri-dettagli",
+        "title": "Altri dettagli",
+        "start": 105,
+        "end": 133,
+        "level": 4
+      },
+      {
+        "anchor": "finale",
+        "title": "Finale",
+        "start": 133,
+        "end": 148,
+        "level": 2
+      }
+    ]
+  },
+  {
+    "source": "# Primo livello\nTesto.\n\n##### Quinto\nTesto.\n\n###### Sesto\nFine.",
+    "html": "<h1 id=\"primo-livello\">Primo livello</h1>\n<p>Testo.</p>\n<h5 id=\"quinto\">Quinto</h5>\n<p>Testo.</p>\n<h6 id=\"sesto\">Sesto</h6>\n<p>Fine.</p>",
+    "sections": [
+      {
+        "anchor": "__intro",
+        "title": "Introduzione",
+        "start": 0,
+        "end": 0,
+        "level": 0
+      },
+      {
+        "anchor": "primo-livello",
+        "title": "Primo livello",
+        "start": 0,
+        "end": 63,
+        "level": 1
+      },
+      {
+        "anchor": "quinto",
+        "title": "Quinto",
+        "start": 24,
+        "end": 63,
+        "level": 5
+      },
+      {
+        "anchor": "sesto",
+        "title": "Sesto",
+        "start": 45,
+        "end": 63,
+        "level": 6
       }
     ]
   }

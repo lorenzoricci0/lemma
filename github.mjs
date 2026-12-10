@@ -1,7 +1,7 @@
-import {validateDocument, documentURL, sectionDocument, mergeSection, renderDocument} from './content.mjs';
+import {validateDocument, documentURL, sectionDocument, mergeSection, renderDocument, orderedPages} from './content.mjs';
 
 export function createRepositoryClient(config, fetcher = globalThis.fetch.bind(globalThis)) {
-  let token = '', documents = [];
+  let token = '', documents = [], loaded = false;
   const configured = /^[a-z0-9-]+$/i.test(config.owner || '') && /^[a-z0-9_.-]+$/i.test(config.repo || '') && !!config.branch;
   const repositoryPath = `/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}`;
   const encode = text => {
@@ -32,7 +32,7 @@ export function createRepositoryClient(config, fetcher = globalThis.fetch.bind(g
         422: 'GitHub non ha accettato il salvataggio: il nome può essere già presente oppure il branch può essere protetto.',
         429: 'Troppe richieste a GitHub. Attendi prima di riprovare.'
       };
-      if (response.status === 401) { token = ''; documents = []; }
+      if (response.status === 401) { token = ''; documents = []; loaded = false; }
       const error = new Error(messages[response.status] || 'Operazione GitHub non riuscita. Riprova.'); error.status = response.status; throw error;
     }
     return response.json();
@@ -45,6 +45,7 @@ export function createRepositoryClient(config, fetcher = globalThis.fetch.bind(g
     if (file.type !== 'file' || file.encoding !== 'base64' || typeof file.content !== 'string') throw new Error('Sorgente non leggibile nel repository.');
     const doc = JSON.parse(decode(file.content));
     if (doc.id !== id) throw new Error('Identificativo del sorgente non coerente con il nome del file.');
+    if (typeof doc.body === 'string') doc.body = doc.body.replace(/\r\n?/g, '\n');
     return {...doc, revision: file.sha, url: documentURL(doc)};
   }
   const clone = value => structuredClone(value);
@@ -53,6 +54,7 @@ export function createRepositoryClient(config, fetcher = globalThis.fetch.bind(g
   return {
     get configured() { return configured; },
     get authenticated() { return !!token; },
+    get loaded() { return loaded; },
     get namespace() { return `${config.owner}/${config.repo}/${config.branch}`; },
     get snapshot() { return clone(documents); },
     async login(candidate) {
@@ -61,16 +63,17 @@ export function createRepositoryClient(config, fetcher = globalThis.fetch.bind(g
       const repository = await request('', {credential: candidate});
       if (repository.permissions?.push === false) throw new Error('Questo account non ha accesso in scrittura al repository.');
       await request('/branches/' + encodeURIComponent(config.branch), {credential: candidate});
-      token = candidate; documents = [];
+      token = candidate; documents = []; loaded = false;
     },
-    logout() { token = ''; documents = []; },
+    logout() { token = ''; documents = []; loaded = false; },
     async list() {
       const files = await request('/contents/contenuti?ref=' + encodeURIComponent(config.branch));
       if (!Array.isArray(files)) throw new Error('Cartella dei contenuti non valida.');
-      const names = files.filter(f => f.type === 'file' && /^[a-z0-9]+(?:-{1,2}[a-z0-9]+)*\.json$/.test(f.name)).map(f => f.name.slice(0, -5)).sort();
-      const loaded = await Promise.all(names.map(id => read(id)));
-      for (const doc of loaded) validateDocument(doc, loaded);
-      documents = loaded;
+      const names = files.filter(f => f.type === 'file' && f.name !== 'home.json' && /^[a-z0-9]+(?:-{1,2}[a-z0-9]+)*\.json$/.test(f.name)).map(f => f.name.slice(0, -5)).sort();
+      const loadedDocs = await Promise.all(names.map(id => read(id)));
+      documents = loadedDocs.map(doc => ({...validateDocument(doc, loadedDocs), revision: doc.revision, url: documentURL(doc)}));
+      // I dati della raccolta sono stati caricati, anche quando non contiene pagine.
+      loaded = true;
       return clone(documents);
     },
     section(id, anchor) {
@@ -92,7 +95,6 @@ export function createRepositoryClient(config, fetcher = globalThis.fetch.bind(g
       const latest = await read(doc.id, true);
       if (latest) {
         if (latest.revision !== payload.revision) throw conflict();
-        if (latest.kind !== doc.kind || latest.parent !== doc.parent) throw new Error('Tipo e articolo di appartenenza non possono cambiare.');
         if (payload.section) doc = validateDocument(mergeSection(latest, payload), documents);
       } else if (payload.revision || payload.section) throw conflict();
       const result = await request(filePath(doc.id), {
@@ -105,6 +107,26 @@ export function createRepositoryClient(config, fetcher = globalThis.fetch.bind(g
       const saved = {...doc, revision: result.content.sha, url: documentURL(doc), commitURL: result.commit.html_url};
       documents = documents.filter(d => d.id !== doc.id).concat(saved).sort((a, b) => a.id.localeCompare(b.id));
       return clone(saved);
+    },
+    async move(id, direction) {
+      const page = documents.find(d => d.id === id);
+      if (!page) throw new Error('Pagina non trovata.');
+      const siblings = orderedPages(documents).filter(d => d.parent === page.parent && (page.parent || d.group === (page.group || '')));
+      const index = siblings.findIndex(d => d.id === id), target = index + direction;
+      if (![-1, 1].includes(direction) || target < 0 || target >= siblings.length) return clone(page);
+      const near = siblings[target], far = siblings[target + direction];
+      const order = far ? (near.order + far.order) / 2 : near.order + direction;
+      if (order === near.order) throw new Error('Due posizioni coincidono. Imposta una posizione diversa nel campo Ordine.');
+      return this.save({...page, order});
+    },
+    async remove(id) {
+      const page = documents.find(d => d.id === id);
+      if (!page || id === 'home') throw new Error('Pagina non eliminabile.');
+      if (documents.some(d => d.parent === id)) throw new Error('Sposta prima le sottopagine in un’altra pagina principale.');
+      const latest = await read(id);
+      if (latest.revision !== page.revision) throw conflict();
+      await request(filePath(id), {method: 'DELETE', data: {message: 'Elimina ' + page.title, sha: latest.revision, branch: config.branch}});
+      documents = documents.filter(d => d.id !== id);
     }
   };
 }

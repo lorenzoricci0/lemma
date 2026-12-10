@@ -1,38 +1,45 @@
 const ID = /^[a-z0-9]+(?:-{1,2}[a-z0-9]+)*$/;
 const MATH_SOURCE = String.raw`\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|(?<!\\)\$(?!\$)[^\n$]+\$`;
-const headingPattern = /^(#{2,3})[ \t]+(.+?)(?:[ \t]+\{#([a-z0-9-]+)\})?[ \t]*$/;
+const headingPattern = /^(#{1,6})[ \t]+(.+?)(?:[ \t]+\{#([a-z0-9-]+)\})?[ \t]*$/;
 export const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#x27;'}[char]));
 export const slug = value => value.normalize('NFKD').replace(/[^\x00-\x7f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export function validateDocument(input, documents = []) {
-  const doc = Object.fromEntries(['id', 'title', 'note', 'kind', 'parent', 'body'].map(key => [key, input[key] ?? '']));
+  if (input.kind === 'home' || input.id === 'home') throw new Error('La home è fissa e non è modificabile dall’editor.');
+  const doc = Object.fromEntries(['id', 'title', 'note', 'kind', 'parent', 'body', 'group'].map(key => [key, input[key] ?? '']));
   if (Object.values(doc).some(value => typeof value !== 'string')) throw new Error('Documento non valido.');
   doc.title = doc.title.trim(); doc.note = doc.note.trim(); doc.body = doc.body.replace(/\r\n?/g, '\n');
   if (!doc.title || doc.title.length > 200 || doc.note.length > 500) throw new Error('Inserisci un titolo di massimo 200 caratteri. Nota: massimo 500 caratteri.');
-  if (!doc.body.trim()) throw new Error('Il testo è vuoto.');
-  if (!['article', 'exercises', 'home'].includes(doc.kind)) throw new Error('Tipo di pagina non valido.');
-  if (doc.kind === 'exercises') {
-    if (!documents.some(d => d.id === doc.parent && d.kind === 'article')) throw new Error('Articolo di appartenenza non trovato.');
-    const expected = doc.parent + '--esercizi';
-    if (doc.id && doc.id !== expected) throw new Error('La pagina di esercizi non può cambiare articolo.');
-    doc.id = expected;
-  } else {
-    doc.parent = ''; doc.id ||= slug(doc.title);
+  if (!doc.body.trim() && input.section !== '__intro') throw new Error('Il testo è vuoto.');
+  if (!['article', 'exercises'].includes(doc.kind)) throw new Error('Tipo di pagina non valido.');
+  doc.id ||= slug(doc.title);
+  if (!ID.test(doc.id) || doc.id.length > 160) throw new Error('Identificativo della pagina non valido.');
+  doc.group = doc.group.trim();
+  if (doc.group.length > 100) throw new Error('Il nome del gruppo è troppo lungo (massimo 100 caratteri).');
+  doc.order = input.order === undefined || input.order === '' ? 100 : Number(input.order);
+  if (!Number.isFinite(doc.order) || Math.abs(doc.order) > 1e12) throw new Error('Posizione non valida.');
+  if (doc.kind === 'exercises' && !doc.parent) throw new Error('Scegli una pagina principale per gli esercizi.');
+  const visited = new Set([doc.id]); let parent = doc.parent;
+  while (parent) {
+    if (visited.has(parent)) throw new Error('Una pagina non può essere sottopagina di sé stessa, neppure indirettamente.');
+    visited.add(parent);
+    const ancestor = documents.find(d => d.id === parent && d.kind !== 'home');
+    if (!ancestor) throw new Error('Pagina principale non trovata.');
+    parent = ancestor.parent;
   }
-  if (!ID.test(doc.id) || doc.id.length > 160 || (doc.kind === 'home') !== (doc.id === 'home')) throw new Error('Identificativo della pagina non valido.');
   if (new TextEncoder().encode(JSON.stringify(doc)).length > 1024 * 1024) throw new Error('Documento troppo grande (massimo 1 MB).');
   return doc;
 }
 
 export function documentURL(doc) {
-  return doc.kind === 'home' ? 'index.html' : `articoli/${doc.kind === 'exercises' ? doc.parent : doc.id}/${doc.kind === 'exercises' ? 'esercizi.html' : 'index.html'}`;
+  return doc.kind === 'home' ? 'index.html' : `articoli/${doc.id}/index.html`;
 }
 
 export function sections(source) {
   const spans = [...source.matchAll(new RegExp(MATH_SOURCE, 'g'))].map(m => [m.index, m.index + m[0].length]);
   const matches = [...source.matchAll(new RegExp(headingPattern.source, 'gm'))].filter(m => !spans.some(([start, end]) => start <= m.index && m.index < end));
   const used = new Set();
-  return matches.map((match, index) => {
+  const result = matches.map((match, index) => {
     const [, hashes, title, explicit] = match;
     const base = explicit || slug(title) || 'sezione'; let anchor = base, count = 2;
     while (used.has(anchor)) anchor = `${base}-${count++}`;
@@ -40,6 +47,7 @@ export function sections(source) {
     const next = matches.slice(index + 1).find(m => m[1].length <= hashes.length);
     return {anchor, title, start: match.index, end: next ? next.index : source.length, level: hashes.length};
   });
+  return [{anchor: '__intro', title: 'Introduzione', start: 0, end: matches[0]?.index ?? source.length, level: 0}, ...result];
 }
 
 export function sectionDocument(doc, anchor) {
@@ -52,6 +60,7 @@ export function mergeSection(original, payload) {
   const section = sections(original.body).find(s => s.anchor === payload.section);
   if (!section) throw new Error('Sezione non trovata.');
   const text = payload.body.trim(), heading = text.split('\n')[0].match(headingPattern);
+  if (section.level === 0) return {...original, body: (text ? text + '\n\n' : '') + original.body.slice(section.end)};
   if (!heading || heading[1].length !== section.level) throw new Error('Conserva il titolo iniziale della sezione con lo stesso livello di ##.');
   const replacement = `${heading[1]} ${heading[2]} {#${section.anchor}}` + text.slice(heading[0].length);
   return {...original, body: original.body.slice(0, section.start) + replacement + '\n\n' + original.body.slice(section.end)};
@@ -93,21 +102,31 @@ export function renderMarkdown(source) {
 }
 
 export function articleListing(documents) {
-  const articles = documents.filter(d => d.kind === 'article');
-  const links = articles.map(d => `<li><a href="${documentURL(d)}">${escapeHTML(d.title)}</a></li>`);
-  for (const [id, title] of [['limiti', 'Limiti e continuità'], ['derivate', 'Derivate e studio di funzione'], ['integrali', 'Integrali']]) {
-    if (!articles.some(d => d.id === id)) links.push(`<li>${title} <span class="muted">(da sviluppare)</span></li>`);
-  }
-  return '<ul class="article-list">\n' + links.join('\n') + '\n</ul>';
+  const pages = orderedPages(documents);
+  if (!pages.length) return '<p class="muted">Non ci sono ancora articoli pubblicati.</p>';
+  const branch = parent => '<ul class="article-list">' + pages.filter(d => d.parent === parent).map(d => `<li><a href="${documentURL(d)}">${escapeHTML(d.title)}</a>${pages.some(p => p.parent === d.id) ? branch(d.id) : ''}</li>`).join('') + '</ul>';
+  return pageGroups(pages).map(group => '<section><h2>' + escapeHTML(group || 'Articoli') + '</h2><ul class="article-list">' + pages.filter(d => !d.parent && d.group === group).map(d => `<li><a href="${documentURL(d)}">${escapeHTML(d.title)}</a>${pages.some(p => p.parent === d.id) ? branch(d.id) : ''}</li>`).join('') + '</ul></section>').join('');
+}
+
+export const comparePages = (a, b) => (Number(a.order ?? 100) - Number(b.order ?? 100)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+export const orderedPages = documents => documents.filter(d => d.kind !== 'home').map(d => ({...d, group: d.group || '', parent: d.parent || '', order: d.order ?? 100})).sort(comparePages);
+export const pageGroups = documents => [...new Set(orderedPages(documents).filter(d => !d.parent).map(d => d.group))].sort();
+export const insideMath = (source, start, end) => [...source.matchAll(new RegExp(MATH_SOURCE, 'g'))].some(m => m.index < start && end < m.index + m[0].length);
+export function descendants(documents, id) {
+  const result = new Set([id]); let changed = true;
+  while (changed) { changed = false; for (const doc of documents) if (result.has(doc.parent) && !result.has(doc.id)) { result.add(doc.id); changed = true; } }
+  return result;
 }
 
 export function renderDocument(doc, documents, siteURL) {
   let related = '';
-  if (doc.kind === 'exercises') {
+  if (doc.parent) {
     const parent = documents.find(d => d.id === doc.parent);
     related = `<a href="${siteURL(documentURL(parent))}">${escapeHTML(parent.title)}</a>`;
-  } else if (documents.some(d => d.kind === 'exercises' && d.parent === doc.id)) related = `<a href="${siteURL(`articoli/${doc.id}/esercizi.html`)}">Esercizi</a>`;
+  }
+  const children = orderedPages(documents).filter(d => d.parent === doc.id);
+  related += children.map(child => `<a href="${siteURL(documentURL(child))}">${escapeHTML(child.title)}</a>`).join('');
   let text = renderMarkdown(doc.body);
-  if (doc.kind === 'home') text = text.replace('<p>{{articoli}}</p>', articleListing(documents));
+  if (doc.kind === 'home') text += articleListing(documents);
   return `<main class="content"><header class="article-header"><nav class="article-nav" aria-label="Navigazione dell’articolo"><a class="back" href="${siteURL('index.html')}" aria-label="Pagina principale">∞</a>${related}</nav><h1>${escapeHTML(doc.title)}</h1>${doc.note ? '<p class="post-date muted">' + escapeHTML(doc.note) + '</p>' : ''}</header><article>${text}</article></main>`;
 }

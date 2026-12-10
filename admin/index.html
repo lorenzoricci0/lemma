@@ -18,28 +18,43 @@
 </header>
 <main class="workspace">
   <aside class="library" aria-labelledby="library-title">
-    <h1 id="library-title" class="panel-title">Articoli</h1>
-    <button id="new-article" type="button">Nuovo articolo</button>
-    <ul id="article-list" aria-label="Articoli salvati"></ul>
+    <h1 id="library-title" class="panel-title">Pagine</h1>
+    <button id="new-article" type="button">Nuova pagina</button>
+    <ul id="article-list" aria-label="Pagine organizzate per gruppo e gerarchia"></ul>
     <p id="connection-status" class="muted" role="status">Apertura della raccolta…</p>
   </aside>
   <section class="editing" aria-labelledby="editor-title">
     <div class="editing-heading">
       <h2 id="editor-title" class="panel-title">Editor</h2>
       <div class="actions">
-        <button id="new-exercises" type="button" hidden>Aggiungi esercizi</button>
+        <button id="new-child" type="button" hidden>Nuova sottopagina</button>
         <a id="open-page" hidden>Apri pagina</a>
         <button id="save" type="submit" form="article-form" disabled>Salva</button>
       </div>
     </div>
     <p id="save-status" class="muted" role="status" aria-live="polite"></p>
+    <label for="scope">Testo da modificare</label>
+    <select id="scope" disabled><option value="">Pagina intera</option></select>
     <form id="article-form">
       <fieldset id="fields" disabled>
         <label for="title">Titolo</label>
         <input id="title" name="title" maxlength="200" autocomplete="off" required>
-        <div id="parent-field" hidden>
-          <label for="parent">Articolo di appartenenza</label>
+        <div id="parent-field">
+          <label for="parent">Pagina principale</label>
           <select id="parent" name="parent"></select>
+        </div>
+        <div id="group-field">
+          <label for="group">Gruppo</label>
+          <input id="group" list="group-options" maxlength="100" placeholder="Nome del gruppo, oppure lascia vuoto">
+          <datalist id="group-options"></datalist>
+        </div>
+        <div class="organization-row">
+          <label for="kind">Tipo<select id="kind"><option value="article">Articolo</option><option value="exercises">Esercizi</option></select></label>
+          <details class="manual-order"><summary>Ordine manuale</summary><label for="order">Posizione<input id="order" type="number" step="any" value="1"></label></details>
+        </div>
+        <div class="actions ordering-actions" role="group" aria-label="Ordine della pagina">
+          <button id="move-up" type="button" disabled>Sposta su</button>
+          <button id="move-down" type="button" disabled>Sposta giù</button>
         </div>
         <label for="note">Nota sotto il titolo <span class="muted">(facoltativa)</span></label>
         <input id="note" name="note" maxlength="500" placeholder="Ad esempio: Quinto anno" autocomplete="off">
@@ -48,8 +63,8 @@
           <details class="syntax-help"><summary>Come scrivere</summary>
             <p>Scrivi normalmente. Per i titoli usa <code>## Titolo</code>, per i sottotitoli <code>### Titolo</code>. Separa i paragrafi con una riga vuota.</p>
             <p>Formule nel testo: <code>\(x^2\)</code> oppure <code>$x^2$</code>.<br>Formule separate: <code>\[f(x)=\frac{x+1}{x-2}\]</code> oppure <code>$$f(x)=\frac{x+1}{x-2}$$</code>.</p>
-            <p>Link: <code>[Funzioni](../funzioni/index.html)</code>. Liste: <code>- voce</code>. Corsivo: <code>*testo*</code>; grassetto: <code>**testo**</code>.</p>
-            <p>Nella pagina principale, <code>{{articoli}}</code> inserisce l’elenco aggiornato delle voci.</p>
+            <p>Link: <code>[titolo](../identificativo/index.html)</code>. Liste: <code>- voce</code>. Corsivo: <code>*testo*</code>; grassetto: <code>**testo**</code>.</p>
+            <p>La home mostra automaticamente gruppi e sottopagine. I titoli di sezione possono usare da <code>#</code> a <code>######</code>.</p>
           </details>
         </div>
         <div class="toolbar" role="group" aria-label="Inserisci nel testo">
@@ -59,10 +74,13 @@
           <button type="button" data-insert="fraction">Frazione</button>
           <button type="button" data-insert="link">Collegamento</button>
         </div>
+        <label for="link-target">Collegamento a una pagina esistente</label>
+        <select id="link-target"><option value="">Scegli una pagina</option></select>
         <textarea id="body" name="body" spellcheck="false" aria-describedby="draft-note" required></textarea>
         <p id="draft-note" class="muted">Le modifiche non salvate vengono recuperate in questo browser. «Salva» registra la modifica su GitHub; la pubblicazione del sito segue automaticamente.</p>
       </fieldset>
     </form>
+    <button id="delete-page" type="button" class="delete-action" hidden>Elimina pagina</button>
   </section>
   <section class="preview-panel" aria-labelledby="preview-title">
     <div class="preview-heading">

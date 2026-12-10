@@ -5,7 +5,7 @@ const base = new URL('../', import.meta.url);
 const originals = new Map(['document', 'window', 'location', 'history', 'fetch', 'localStorage', 'DOMParser'].map(key => [key, globalThis[key]]));
 const wait = () => new Promise(resolve => setTimeout(resolve, 30));
 class Element {
-  constructor() { this.children = []; this.dataset = {}; this.listeners = {}; this.value = ''; this.target = ''; this.attributes = {}; this.classList = {toggle() {}, add() {}}; }
+  constructor() { this.children = []; this.dataset = {}; this.listeners = {}; this.value = ''; this.target = ''; this.attributes = {}; this.classList = {toggle() {}, add() {}}; this.style = {setProperty() {}}; }
   append(...items) { this.children.push(...items); }
   prepend(...items) { this.children.unshift(...items); }
   replaceChildren(...items) { this.children = items; }
@@ -20,7 +20,7 @@ class Element {
 }
 let main = new Element(), documentClick, fullNavigations = 0;
 const fields = new Map();
-const body = new Element(); body.dataset.documentId = 'funzioni';
+const body = new Element(); body.dataset.documentId = 'home';
 body.replaceChildren = () => { main = new Element(); };
 const document = {
   body, head: new Element(), title: 'Funzioni',
@@ -37,13 +37,13 @@ function setLocation(value) {
 function click(anchor) {
   documentClick({defaultPrevented: false, button: 0, target: {closest: () => anchor}, preventDefault() {}});
 }
-const documents = await Promise.all(['funzioni', 'funzioni--esercizi', 'home'].map(async id => JSON.parse(await readFile(new URL('../contenuti/' + id + '.json', import.meta.url), 'utf8'))));
+const documents = JSON.parse(await readFile(new URL('documents.json', import.meta.url), 'utf8'));
 const response = data => ({ok: true, status: 200, json: async () => data});
 const key = 'ROUTER_TEST_FIXTURE_ONLY';
 try {
   globalThis.document = document;
   globalThis.window = {addEventListener() {}, scrollTo() {}};
-  setLocation(new URL('articoli/funzioni/index.html', base));
+  setLocation(new URL('index.html', base));
   globalThis.history = {pushState: (_, __, url) => setLocation(url), replaceState: (_, __, url) => setLocation(url)};
   globalThis.localStorage = {getItem: () => null, setItem() {}, removeItem() {}};
   globalThis.DOMParser = class {
@@ -75,14 +75,17 @@ try {
   document.getElementById('key').value = key;
   await document.getElementById('login-form').fire('submit'); await wait();
   assert.equal(document.getElementById('key').value, '');
-  assert.equal(main.children[0].children[1].textContent, 'Modifica');
-  click(main.children[0].children[1]); await wait();
+  assert.equal(main.children[0].children[0].textContent, 'Pagine');
+  assert.ok(!main.children[0].children.some(el => el.textContent === 'Modifica'));
+  click(main.children[0].children[0]); await wait();
   assert.ok(location.pathname.endsWith('/admin/'));
+  const row = document.getElementById('article-list').children.find(li => li.children[0]?.textContent === 'Funzioni');
+  assert.ok(row); await row.children[0].fire('click');
   assert.equal(document.getElementById('title').value, 'Funzioni');
   click(document.getElementById('return-to-page')); await wait();
   assert.ok(location.pathname.endsWith('/articoli/funzioni/index.html'));
-  assert.deepEqual(main.children[0].children.map(el => el.textContent), ['Nuovo articolo', 'Modifica', 'Esci']);
-  await main.children[0].children[2].fire('click'); await wait();
+  assert.deepEqual(main.children[0].children.map(el => el.textContent), ['Pagine', 'Nuova pagina', 'Modifica', 'Esci']);
+  await main.children[0].children[3].fire('click'); await wait();
   assert.equal(main.children[0].children[0].textContent, 'Accedi');
   assert.equal(fullNavigations, 0);
   console.log('Router verificato: lettura → accesso → lettura → editor → lettura → uscita, senza ricaricamenti o persistenza del token. DOM/API simulati.');

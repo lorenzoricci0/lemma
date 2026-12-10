@@ -14,6 +14,11 @@ try {
   config = await response.json();
 } catch { config = {owner: '', repo: '', branch: 'main'}; }
 const client = createRepositoryClient(config);
+let fixedHome;
+try {
+  const response = await fetch(siteURL('home.json'), {cache: 'no-store'});
+  if (response.ok) fixedHome = await response.json();
+} catch { /* La home pubblica rimane leggibile anche senza il sorgente statico. */ }
 let editorStyle = document.querySelector('link[data-editor-style]');
 if (!editorStyle) {
   editorStyle = document.createElement('link'); editorStyle.rel = 'stylesheet'; editorStyle.href = siteURL('admin/editor.css');
@@ -48,7 +53,7 @@ async function navigate(value, {replace = false, pop = false} = {}) {
   const ownNavigation = ++navigation;
   try {
     const canonical = path => path.endsWith('/') ? path + 'index.html' : path;
-    const cached = client.snapshot.find(doc => canonical(new URL(documentURL(doc), base).pathname) === canonical(target.pathname));
+    const cached = [ ...(client.authenticated && client.loaded && fixedHome ? [fixedHome] : []), ...client.snapshot ].find(doc => canonical(new URL(documentURL(doc), base).pathname) === canonical(target.pathname));
     let parsed;
     if (cached) {
       parsed = new DOMParser().parseFromString('<!doctype html><title></title><body>' + renderDocument(cached, client.snapshot, siteURL), 'text/html');

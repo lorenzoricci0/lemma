@@ -12,7 +12,7 @@ for (const fixture of fixtures) {
   assert.equal(renderMarkdown(fixture.source), fixture.html);
   assert.deepEqual(sections(fixture.source), fixture.sections);
 }
-const originals = await Promise.all(['funzioni', 'funzioni--esercizi', 'home'].map(async id => JSON.parse(await readFile(new URL('../contenuti/' + id + '.json', import.meta.url), 'utf8'))));
+const originals = JSON.parse(await readFile(new URL('documents.json', import.meta.url), 'utf8'));
 const files = new Map(originals.map(doc => [doc.id, {text: JSON.stringify(doc), sha: 'initial-' + doc.id}]));
 const requests = [];
 let sequence = 0, rejectNextWrite = false;
@@ -32,6 +32,7 @@ async function githubFetch(url, options) {
     const file = files.get(id);
     return file ? response({type: 'file', encoding: 'base64', content: Buffer.from(file.text).toString('base64'), sha: file.sha}) : response({}, 404);
   }
+  if (options.method === 'DELETE') { const data = JSON.parse(options.body); if (files.get(id)?.sha !== data.sha) return response({}, 409); files.delete(id); return response({commit: {html_url: 'https://github.com/example/wiki/commit/deleted'}}); }
   if (options.method === 'PUT') {
     if (rejectNextWrite) { rejectNextWrite = false; return response({}, 403); }
     const data = JSON.parse(options.body), previous = files.get(id);
@@ -49,7 +50,7 @@ await assert.rejects(client.list(), error => error.status === 401);
 await assert.rejects(client.login('wrong-fixture'), error => error.status === 401);
 await client.login(testCredential);
 assert.equal(client.authenticated, true);
-assert.equal((await client.list()).length, 3);
+assert.equal((await client.list()).length, 2);
 const original = client.snapshot.find(doc => doc.id === 'funzioni');
 const selected = client.section('funzioni', 'dominio');
 assert.ok(!selected.body.includes('## Immagine'));
@@ -62,17 +63,31 @@ const created = await client.save({title: 'Limiti', kind: 'article', body: '## D
 assert.equal(created.id, 'limiti');
 await assert.rejects(client.save({title: 'Limiti', kind: 'article', body: 'Duplicato'}), error => error.status === 409);
 const exercises = await client.save({title: 'Limiti: esercizi', kind: 'exercises', parent: 'limiti', body: '## Esercizio\n\nTesto.'});
-assert.equal(documentURL(exercises), 'articoli/limiti/esercizi.html');
-assert.ok(client.preview(created, path => 'https://example.github.io/wiki/' + path).html.includes('>Esercizi</a>'));
+assert.equal(documentURL(exercises), 'articoli/limiti-esercizi/index.html');
+assert.ok(client.preview(created, path => 'https://example.github.io/wiki/' + path).html.includes('>Limiti: esercizi</a>'));
+
+await assert.rejects(client.save({id: 'home', title: 'Home', kind: 'home', body: 'Non modificare'}));
+assert.throws(() => client.preview({id: 'home', title: 'Home', kind: 'home', body: 'Non modificare'}, x => x));
+await assert.rejects(client.save({...updated, parent: 'funzioni--esercizi'}), /indirettamente/);
+const integral = await client.save({title: 'Integrali', kind: 'article', body: 'Testo.', order: 200});
+const moved = await client.move(created.id, 1);
+assert.ok(moved.order > integral.order);
+await assert.rejects(client.remove('limiti'), /sottopagine/);
+const relocated = await client.save({...exercises, parent: 'funzioni'});
+assert.equal(documentURL(relocated), documentURL(exercises));
+await client.remove('limiti');
+assert.ok(!client.snapshot.some(d => d.id === 'limiti'));
+assert.equal(files.has('limiti'), false);
+
 assert.ok(!requests.some(request => /\/api\//.test(request.url)));
 assert.ok(!JSON.stringify(client).includes(testCredential));
-assert.ok(!files.get('limiti').text.includes('revision'));
+assert.ok(!files.get(integral.id).text.includes('revision'));
 
 class Element {
   constructor(tag = 'div') {
     this.tagName = tag.toUpperCase(); this.value = ''; this.textContent = ''; this.hidden = false; this.disabled = false;
     this.children = []; this.listeners = {}; this.attributes = {}; this.dataset = {}; this.selectionStart = 0; this.selectionEnd = 0;
-    this.classList = {toggle() {}, add() {}};
+    this.classList = {toggle() {}, add() {}}; this.style = {setProperty() {}};
   }
   addEventListener(event, callback, options) {
     const entry = {callback, signal: options?.signal}; (this.listeners[event] ??= []).push(entry);
@@ -96,7 +111,7 @@ const siteURL = path => new URL(path, 'https://example.github.io/wiki/').href;
 let redirected = '';
 const navigate = url => { redirected = url; };
 try {
-  const ids = ['title', 'note', 'body', 'parent', 'save-status', 'article-list', 'connection-status', 'parent-field', 'fields', 'save', 'new-exercises', 'open-page', 'editor-title', 'preview', 'preview-status', 'new-article', 'article-form', 'return-to-page'];
+  const ids = ['title', 'note', 'body', 'parent', 'save-status', 'article-list', 'connection-status', 'parent-field', 'fields', 'save', 'new-child', 'open-page', 'editor-title', 'preview', 'preview-status', 'new-article', 'article-form', 'return-to-page', 'scope', 'kind', 'group', 'group-field', 'group-options', 'order', 'move-up', 'move-down', 'delete-page', 'link-target'];
   const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
   const buttons = ['heading', 'inline', 'display', 'fraction', 'link'].map(key => { const button = new Element('button'); button.dataset.insert = key; return button; });
   const storage = new Map();
@@ -113,15 +128,39 @@ try {
   rejectNextWrite = true;
   await elements['article-form'].fire('submit');
   assert.ok(elements['save-status'].textContent.includes('rifiutato'));
-  assert.ok(storage.has('mol-draft:example/wiki/main:funzioni:dominio'));
+  assert.ok(storage.has('lemma-draft:example/wiki/main:funzioni:dominio'));
   await elements['article-form'].fire('submit');
   assert.ok(elements['save-status'].textContent.includes('Salvato su GitHub'));
-  assert.ok(!storage.has('mol-draft:example/wiki/main:funzioni:dominio'));
+  assert.ok(!storage.has('lemma-draft:example/wiki/main:funzioni:dominio'));
+  elements.scope.value = ''; await elements.scope.fire('change');
+  assert.ok(elements.body.value.includes('## Immagine'));
+  assert.ok(elements.body.value.includes('Nuovo paragrafo.'));
+  assert.equal(elements.title.disabled, false);
+  elements.scope.value = '__intro'; await elements.scope.fire('change');
+  assert.equal(elements.body.required, false);
+  elements.body.value = 'Premessa.'; await elements.body.fire('input');
+  await elements['article-form'].fire('submit');
+  elements.scope.value = ''; await elements.scope.fire('change');
+  assert.ok(elements.body.value.startsWith('Premessa.'));
+  assert.ok(elements.body.value.includes('## Immagine'));
   await elements['new-article'].click();
   elements.title.value = 'Continuità'; elements.body.value = ''; await buttons[3].click();
-  assert.ok(elements.body.value.includes('\\frac{x+1}{x-2}'));
+  assert.ok(elements.body.value.includes('\\frac{a}{b}'));
   await elements['article-form'].fire('submit');
   assert.equal(elements['open-page'].href, 'https://example.github.io/wiki/articoli/continuita/index.html');
+  elements.group.value = 'Analisi'; await elements.group.fire('input');
+  assert.ok(Number(elements.order.value) > 100);
+  elements.parent.value = 'funzioni'; await elements.parent.fire('input');
+  assert.equal(elements['group-field'].hidden, true);
+  await elements['article-form'].fire('submit');
+  assert.equal(client.snapshot.find(d => d.id === 'continuita').parent, 'funzioni');
+  assert.equal(elements['open-page'].href, 'https://example.github.io/wiki/articoli/continuita/index.html');
+  // I comandi della barra non annidano delimitatori già presenti.
+  elements.body.value = '\\(x^2\\)'; elements.body.selectionStart = 0; elements.body.selectionEnd = elements.body.value.length;
+  await buttons[1].click(); assert.equal(elements.body.value, '\\(x^2\\)');
+  elements.body.selectionStart = elements.body.selectionEnd = 2;
+  await buttons[3].click();
+  assert.equal(elements.body.value, '\\(\\frac{a}{b}x^2\\)');
   assert.ok([...storage.values()].every(value => !value.includes(testCredential)));
   controller.abort();
 
@@ -129,11 +168,17 @@ try {
   const main = new Element('main'), heading = new Element('h2'); heading.id = 'dominio'; heading.textContent = 'Dominio';
   globalThis.document = {body: {dataset: {documentId: 'funzioni'}}, createElement: tag => new Element(tag), querySelector: () => main, querySelectorAll: () => [heading]};
   mountReader({client, navigate, siteURL});
-  assert.deepEqual(main.children[0].children.map(el => el.textContent), ['Nuovo articolo', 'Modifica', 'Esci']);
+  assert.deepEqual(main.children[0].children.map(el => el.textContent), ['Pagine', 'Nuova pagina', 'Modifica', 'Esci']);
   assert.equal(heading.children[0].href, siteURL('admin/?id=funzioni&section=dominio'));
-  await main.children[0].children[2].click();
+  await main.children[0].children[3].click();
   assert.equal(client.authenticated, false); assert.equal(client.snapshot.length, 0);
   main.replaceChildren(); heading.replaceChildren();
+  document.body.dataset.documentId = 'home';
+  await client.login(testCredential);
+  mountReader({client, navigate, siteURL});
+  assert.deepEqual(main.children[0].children.map(el => el.textContent), ['Pagine', 'Nuova pagina', 'Esci']);
+  assert.equal(heading.children.length, 0);
+  client.logout(); main.replaceChildren();
   mountReader({client, navigate, siteURL});
   assert.deepEqual(main.children[0].children.map(el => el.textContent), ['Accedi']);
 
@@ -145,7 +190,7 @@ try {
   assert.equal(redirected, siteURL('admin/')); assert.equal(login.key.value, '');
   assert.equal(createRepositoryClient({owner: 'example', repo: 'wiki', branch: 'main'}, githubFetch).authenticated, false);
   assert.equal(createRepositoryClient({owner: '', repo: '', branch: 'main'}, githubFetch).configured, false);
-  console.log('Verificati: parità LaTeX con il generatore, accesso GitHub, Unicode, SHA e conflitti, nuovo articolo/esercizi, sezioni, bozze, errori di permesso, URL sotto /wiki/, token in sola memoria e uscita. DOM/API simulati.');
+  console.log('Verificati: formule, pagina intera/introduzione/sezioni, home fissa, gruppi/ordine/sottopagine, spostamento e rimozione, URL stabili, bozze, conflitti, accesso e uscita. DOM/API GitHub simulati.');
 } finally {
   controller.abort();
   for (const [key, value] of originalGlobals) {

@@ -1,6 +1,6 @@
 # Lemma
 
-Una raccolta di articoli matematici collegati tra loro, con eventuali sottopagine di esercizi. Il repository previsto è `lorenzoricci0/lemma`, separato dal sito personale.
+Una raccolta di articoli matematici collegati tra loro, con eventuali sottopagine di esercizi. Il repository è [lorenzoricci0/lemma](https://github.com/lorenzoricci0/lemma), separato dal sito personale. Il sito è su [GitHub Pages](https://lorenzoricci0.github.io/lemma/).
 
 ## Uso del sito
 
@@ -8,7 +8,7 @@ Il sito e l’editor sono statici e funzionano su GitHub Pages. Non servono un s
 
 1. Aprire **Accedi** nel sito.
 2. Inserire un token GitHub autorizzato per il repository del progetto.
-3. Usare **Nuovo articolo**, **Modifica** o **modifica** accanto a una sezione.
+3. Usare **Nuova pagina**, **Modifica** o **modifica** accanto a una sezione.
 4. Scrivere il testo con formule LaTeX e controllare l’anteprima.
 5. Premere **Salva** (anche Cmd+S / Ctrl+S). L’articolo viene registrato nel repository; GitHub Actions rigenera e pubblica il sito.
 
@@ -20,7 +20,7 @@ Dopo un salvataggio, nella stessa scheda le pagine aggiornate sono leggibili imm
 
 ## Collegare un repository e pubblicare
 
-Il nome scelto è **Lemma** e il repository configurato è `lorenzoricci0/lemma`. Questa configurazione locale non crea automaticamente il repository o la pubblicazione. Il sito personale resta separato.
+Il repository `lorenzoricci0/lemma` e GitHub Pages sono già configurati. Le indicazioni seguenti valgono anche per riprodurre la configurazione in un altro repository. Il sito personale resta separato.
 
 Quando il repository è pronto:
 
@@ -50,16 +50,26 @@ Inserire il token soltanto nel campo di accesso del sito. Non inserirlo nei file
 
 Il sito usa le API GitHub per leggere e scrivere esclusivamente `contenuti/*.json`. GitHub applica i permessi. L’editor verifica l’accesso al repository e al branch; il salvataggio verifica anche il permesso di scrittura effettivo.
 
-## Organizzazione degli articoli
+## Organizzazione delle pagine
 
-- Ogni argomento ha una voce principale e può avere una pagina di esercizi.
-- **Aggiungi esercizi**, nell’editor di una voce salvata, crea la sottopagina; i collegamenti reciproci sono nell’header.
-- I titoli possono cambiare mantenendo gli URL.
-- Le sezioni si creano con `## Titolo` o `### Sottotitolo`. **modifica** accanto al titolo apre soltanto quella sezione e le sue eventuali sottosezioni.
-- La modifica di una sezione conserva il resto dell’articolo e l’ancora originale.
-- La home è una voce modificabile come le altre. Il segnaposto `{{articoli}}` inserisce l’elenco aggiornato delle voci.
+Dopo l’accesso, **Pagine** apre il pannello della raccolta, con albero delle pagine a sinistra e testo/anteprima a destra.
 
-Questa prima versione non comprende eliminazione o spostamento delle pagine.
+- **Nuova pagina** crea una voce principale. Il campo **Gruppo** permette di scegliere un gruppo esistente o crearne uno scrivendone il nome. Vuoto significa «Articoli».
+- **Pagina principale** colloca una pagina sotto un’altra. Le sottopagine seguono il gruppo della loro pagina principale. Sono possibili più livelli; i cicli sono vietati.
+- **Nuova sottopagina** prepara una pagina collegata alla voce selezionata. **Tipo** distingue articoli ed esercizi; gli esercizi richiedono una pagina principale.
+- **Sposta su / Sposta giù** cambiano l’ordine fra le pagine dello stesso gruppo o della stessa pagina principale. Prima di spostare, salvare le eventuali modifiche al testo.
+- Titolo, gruppo e pagina principale si possono cambiare mantenendo lo stesso URL.
+- **Elimina pagina** richiede conferma. Prima di eliminare una pagina con sottopagine, spostare o eliminare queste ultime. Le versioni precedenti restano nella cronologia GitHub.
+
+La **home è fissa**: non compare nell’editor e non accetta salvataggi dall’applicazione. Mostra automaticamente gruppi e gerarchie della raccolta. I suoi testi si mantengono nel file `home.json` del progetto, non in `contenuti/`.
+
+Il sito iniziale contiene soltanto la home: le precedenti pagine dimostrative sono state rimosse. Gli esempi usati dai test sono interni alla cartella `tests/` e non vengono pubblicati.
+
+## Modificare testo e sezioni
+
+**Modifica** nell’header apre sempre la pagina intera. **modifica** accanto a un titolo apre quella sezione e le sue sottosezioni. Il selettore **Testo da modificare** permette in ogni momento di passare a **Pagina intera**, **Introduzione** oppure a una sezione specifica. Sono raggiungibili anche il testo prima del primo titolo e le sezioni fino al sesto livello.
+
+Durante la modifica di una sezione, i metadati della pagina sono disabilitati. Tornando a **Pagina intera** diventano modificabili. Il salvataggio della sezione conserva il testo esterno alla sezione e l’ancora originale.
 
 ## Testo e LaTeX
 
@@ -75,15 +85,16 @@ f(x)=\frac{x+1}{x-2},\qquad D_f=\mathbb{R}\setminus\{2\}.
 \]
 ```
 
-Sono supportati anche `$...$` e `$$...$$`. La barra dell’editor inserisce titoli, formule, frazioni e collegamenti. Per collegare una voce: `[Funzioni](../funzioni/index.html)`. Un titolo può avere un riferimento esplicito, ad esempio `## Dominio {#dominio}`.
+Sono supportati anche `$...$` e `$$...$$`. La barra dell’editor inserisce titoli, formule, frazioni e collegamenti. Per collegare una voce: `[titolo](../identificativo/index.html)`. Un titolo può avere un riferimento esplicito, ad esempio `## Dominio {#dominio}`.
 
 Le formule sono rese con MathJax 4.0.0, caricato da CDN. Il font Latin Modern Roman usa gli URL pubblici del sito personale. Entrambi richiedono una connessione; senza il font si usa Times New Roman/Times. Non si tratta di un compilatore di documenti LaTeX completi.
 
 ## File
 
-- `contenuti/*.json`: sorgenti degli articoli; `home.json` contiene la home.
+- `contenuti/*.json`: sorgenti delle pagine modificabili. La cartella inizialmente contiene soltanto `.gitkeep`.
+- `home.json`: testi fissi della home, esclusi dall’editor.
 - `scripts/build.py`: generatore eseguito da GitHub Actions durante la pubblicazione.
-- `content.mjs`: renderer e gestione delle sezioni per l’anteprima nel browser.
+- `content.mjs`: renderer, sezioni, gruppi e gerarchie per il browser.
 - `github.mjs`: accesso alle API GitHub e token in memoria.
 - `app.mjs`: navigazione interna, che conserva l’accesso senza ricaricare la pagina.
 - `wiki.mjs`, `admin/`, `accedi/`: comandi nelle pagine, editor e accesso.
@@ -114,6 +125,6 @@ node tests/router-smoke.mjs
 
 I test verificano il pacchetto pubblico, collegamenti e asset, corrispondenza tra formule pubblicate e anteprima, gestione delle sezioni, API GitHub simulate, Unicode, SHA e conflitti, bozze, errori di permesso, URL con sottocartella e token in sola memoria. Non sostituiscono la verifica visiva o una prova con repository e credenziale reali.
 
-Il riferimento visivo resta il sito personale di Lorenzo Ricci: colonna di 640 px, Latin Modern Roman, palette monocromatica, simbolo ∞ di ritorno e titoli senza cornici. Funzioni e i suoi esercizi sono bozze originali dimostrative, da revisionare. Non sono presenti fonti esterne inventate. Il codice è distribuito con licenza MIT; le risorse esterne avranno fonti e licenze proprie.
+Il riferimento visivo resta il sito personale di Lorenzo Ricci: colonna di 640 px, Latin Modern Roman, palette monocromatica, simbolo ∞ di ritorno e titoli senza cornici. Il sito non contiene articoli dimostrativi o fonti esterne inventate. Il codice è distribuito con licenza MIT; le risorse esterne avranno fonti e licenze proprie.
 
 Riferimenti: [API dei contenuti GitHub](https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents), [workflow per GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).

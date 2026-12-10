@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 ID = re.compile(r"[a-z0-9]+(?:-{1,2}[a-z0-9]+)*\Z")
 MATH = re.compile(r'\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|(?<!\\)\$(?!\$)[^\n$]+\$')
-HEADING = re.compile(r'^(#{2,3})[ \t]+(.+?)(?:[ \t]+\{#([a-z0-9-]+)\})?[ \t]*$', re.M)
+HEADING = re.compile(r'^(#{1,6})[ \t]+(.+?)(?:[ \t]+\{#([a-z0-9-]+)\})?[ \t]*$', re.M)
 
 
 class Conflict(ValueError):
@@ -46,24 +46,34 @@ def documents(root=ROOT):
         if (not isinstance(doc, dict)
                 or not all(isinstance(doc.get(key), str) for key in ('id', 'title', 'note', 'kind', 'parent', 'body'))
                 or not ID.fullmatch(doc['id']) or doc['id'] != path.stem
-                or doc['kind'] not in ('article', 'exercises', 'home')
-                or ((doc['kind'] == 'home') != (doc['id'] == 'home'))
-                or (doc['kind'] in ('article', 'home') and doc['parent'])
-                or (doc['kind'] == 'exercises' and (not ID.fullmatch(doc['parent']) or doc['id'] != doc['parent'] + '--esercizi'))):
+                or doc['kind'] not in ('article', 'exercises')
+                or doc['id'] == 'home'
+                or not isinstance(doc.get('group', ''), str)
+                or not isinstance(doc.get('order', 100), (int, float))
+                or (doc['parent'] and not ID.fullmatch(doc['parent']))
+                or (doc['kind'] == 'exercises' and not doc['parent'])):
             raise ValueError('Sorgente non valido: ' + path.name)
+        doc.setdefault('group', '')
+        doc.setdefault('order', 100)
         doc['revision'] = revision(raw)
         result.append(doc)
     for doc in result:
-        if doc['kind'] == 'exercises' and not any(d['id'] == doc['parent'] and d['kind'] == 'article' for d in result):
-            raise ValueError('Articolo di appartenenza mancante: ' + doc['id'])
+        seen = {doc['id']}
+        parent = doc['parent']
+        while parent:
+            if parent in seen:
+                raise ValueError('Gerarchia circolare: ' + doc['id'])
+            seen.add(parent)
+            ancestor = next((d for d in result if d['id'] == parent), None)
+            if not ancestor:
+                raise ValueError('Pagina principale mancante: ' + doc['id'])
+            parent = ancestor['parent']
     return result
 
 
 def document_url(doc):
     if doc['kind'] == 'home':
         return '/index.html'
-    if doc['kind'] == 'exercises':
-        return '/articoli/{}/esercizi.html'.format(doc['parent'])
     return '/articoli/{}/index.html'.format(doc['id'])
 
 
@@ -108,7 +118,7 @@ def render_markdown(source):
             items.clear()
 
     for line in source.splitlines():
-        heading = re.match(r'^(#{2,3})\s+(.+?)(?:\s+\{#([a-z0-9-]+)\})?$', line)
+        heading = re.match(r'^(#{1,6})\s+(.+?)(?:\s+\{#([a-z0-9-]+)\})?$', line)
         item = re.match(r'^\s*(?:([-*])|\d+\.)\s+(.+)', line)
         if not line.strip():
             flush_paragraph()
@@ -142,12 +152,13 @@ def render_markdown(source):
 
 
 def article_listing(all_docs):
-    articles = [d for d in all_docs if d['kind'] == 'article']
-    links = ['<li><a href="{}">{}</a></li>'.format(document_url(d).lstrip('/'), html.escape(d['title'])) for d in articles]
-    for key, title in [('limiti', 'Limiti e continuità'), ('derivate', 'Derivate e studio di funzione'), ('integrali', 'Integrali')]:
-        if not any(d['id'] == key for d in articles):
-            links.append('<li>{} <span class="muted">(da sviluppare)</span></li>'.format(title))
-    return '<ul class="article-list">\n' + '\n'.join(links) + '\n</ul>'
+    pages = sorted([d for d in all_docs if d['kind'] != 'home'], key=lambda d: (d.get('order', 100), d['id']))
+    if not pages:
+        return '<p class="muted">Non ci sono ancora articoli pubblicati.</p>'
+    def branch(parent):
+        return '<ul class="article-list">' + ''.join('<li><a href="{}">{}</a>{}</li>'.format(document_url(d).lstrip('/'), html.escape(d['title']), branch(d['id']) if any(p['parent'] == d['id'] for p in pages) else '') for d in pages if d['parent'] == parent) + '</ul>'
+    groups = sorted(set(d.get('group', '') for d in pages if not d['parent']))
+    return ''.join('<section><h2>{}</h2><ul class="article-list">{}</ul></section>'.format(html.escape(group or 'Articoli'), ''.join('<li><a href="{}">{}</a>{}</li>'.format(document_url(d).lstrip('/'), html.escape(d['title']), branch(d['id']) if any(p['parent'] == d['id'] for p in pages) else '') for d in pages if not d['parent'] and d.get('group', '') == group)) for group in groups)
 
 
 def sections(source):
@@ -164,7 +175,7 @@ def sections(source):
         used.add(anchor)
         end = next((m.start() for m in matches[index + 1:] if len(m[1]) <= len(level)), len(source))
         result.append({'anchor': anchor, 'title': title, 'start': match.start(), 'end': end, 'level': len(level)})
-    return result
+    return [{'anchor': '__intro', 'title': 'Introduzione', 'start': 0, 'end': matches[0].start() if matches else len(source), 'level': 0}] + result
 
 
 def section_document(doc, anchor):
@@ -180,6 +191,8 @@ def merge_section(original, payload):
         raise ValueError('Sezione non trovata.')
     text = payload['body'].strip()
     heading = HEADING.match(text)
+    if section['level'] == 0:
+        return dict(original, body=(text + '\n\n' if text else '') + original['body'][section['end']:])
     if not heading or len(heading[1]) != section['level']:
         raise ValueError('Conserva il titolo iniziale della sezione con lo stesso livello di ##.')
     # L’ancora resta stabile anche quando viene cambiato il titolo della sezione.
@@ -191,17 +204,16 @@ def render_page(doc, all_docs):
     title = html.escape(doc['title'])
     page_title = title if doc['kind'] == 'home' else title + ' — Lemma'
     prefix = '' if doc['kind'] == 'home' else '../../'
-    if doc['kind'] == 'exercises':
+    related = ''
+    if doc['parent']:
         parent = next(d for d in all_docs if d['id'] == doc['parent'])
-        related = '<a href="index.html">{}</a>'.format(html.escape(parent['title']))
-    elif any(d['kind'] == 'exercises' and d['parent'] == doc['id'] for d in all_docs):
-        related = '<a href="esercizi.html">Esercizi</a>'
-    else:
-        related = ''
+        related = '<a href="../../{}">{}</a>'.format(document_url(parent).lstrip('/'), html.escape(parent['title']))
+    children = sorted([d for d in all_docs if d['parent'] == doc['id']], key=lambda d: (d.get('order', 100), d['id']))
+    related += ''.join('<a href="../../{}">{}</a>'.format(document_url(child).lstrip('/'), html.escape(child['title'])) for child in children)
     note = '<p class="post-date muted">{}</p>'.format(html.escape(doc['note'])) if doc['note'] else ''
     body = render_markdown(doc['body'])
     if doc['kind'] == 'home':
-        body = body.replace('<p>{{articoli}}</p>', article_listing(all_docs))
+        body += article_listing(all_docs)
     return '''<!doctype html>
 <html lang="it">
 <head>
@@ -230,7 +242,7 @@ def render_page(doc, all_docs):
 </main>
 </body>
 </html>
-'''.format(title=title, page_title=page_title, related=related, note=note, body=body, prefix=prefix, identifier=doc['id'], back='#argomenti' if doc['kind'] == 'home' else '../../index.html')
+'''.format(title=title, page_title=page_title, related=related, note=note, body=body, prefix=prefix, identifier=doc['id'], back='index.html' if doc['kind'] == 'home' else '../../index.html')
 
 
 def build(root=ROOT, output=None, repository=None, branch=None):
@@ -238,8 +250,10 @@ def build(root=ROOT, output=None, repository=None, branch=None):
     root = Path(root)
     output = Path(output) if output else root
     if output != root:
+        if (output / 'articoli').exists():
+            shutil.rmtree(output / 'articoli')
         output.mkdir(parents=True, exist_ok=True)
-        public_files = ('style.css', 'math-config.js', 'content.mjs', 'github.mjs', 'app.mjs', 'wiki.mjs')
+        public_files = ('style.css', 'math-config.js', 'content.mjs', 'github.mjs', 'app.mjs', 'wiki.mjs', 'home.json')
         for name in public_files:
             shutil.copy2(root / name, output / name)
         for name in ('admin', 'accedi'):
@@ -253,41 +267,9 @@ def build(root=ROOT, output=None, repository=None, branch=None):
     atomic_write(output / 'site-config.json', json.dumps(config, ensure_ascii=False, indent=2) + '\n')
     atomic_write(output / '.nojekyll', '')
     all_docs = documents(root)
-    for doc in all_docs:
+    home = json.loads((root / 'home.json').read_text())
+    for doc in [home] + all_docs:
         atomic_write(output / document_url(doc).lstrip('/'), render_page(doc, all_docs))
-
-
-def validate(payload, root=ROOT):
-    if not isinstance(payload, dict):
-        raise ValueError('Documento non valido.')
-    doc = {key: payload.get(key, '') for key in ('id', 'title', 'note', 'kind', 'parent', 'body')}
-    if not all(isinstance(value, str) for value in doc.values()):
-        raise ValueError('I campi devono essere testo.')
-    doc['title'] = doc['title'].strip()
-    doc['note'] = doc['note'].strip()
-    if not doc['title'] or len(doc['title']) > 200 or len(doc['note']) > 500:
-        raise ValueError('Inserisci un titolo (massimo 200 caratteri). Nota: massimo 500 caratteri.')
-    if not doc['body'].strip():
-        raise ValueError('Il testo è vuoto.')
-    if doc['kind'] not in ('article', 'exercises', 'home'):
-        raise ValueError('Tipo di pagina non valido.')
-    all_docs = documents(root)
-    if doc['kind'] == 'exercises':
-        if not any(d['id'] == doc['parent'] and d['kind'] == 'article' for d in all_docs):
-            raise ValueError('Scegli l’articolo a cui collegare gli esercizi.')
-        expected = doc['parent'] + '--esercizi'
-        if doc['id'] and doc['id'] != expected:
-            raise ValueError('La pagina di esercizi non può cambiare articolo di appartenenza.')
-        doc['id'] = expected
-    else:
-        doc['parent'] = ''
-        doc['id'] = doc['id'] or slug(doc['title'])
-    if (doc['kind'] == 'home') != (doc['id'] == 'home'):
-        raise ValueError('L’identificativo home è riservato alla pagina principale.')
-    if not doc['id'] or len(doc['id']) > 160 or not ID.fullmatch(doc['id']):
-        raise ValueError('Titolo o identificativo non valido.')
-    return doc
-
 
 
 

@@ -19,6 +19,12 @@ label { display: block; font-size: .95rem; }
 #save-status { min-height: 1.5em; margin: 0 0 1rem; }
 #article-list { list-style: none; padding: 0; margin: 0; }
 #article-list button { width: 100%; text-align: left; border: 0; border-radius: 0; padding: .65rem .5rem; overflow-wrap: anywhere; }
+#article-list button { padding-left: calc(.5rem + var(--depth, 0) * 1rem); }
+.library-group { margin: 1.2rem 0 .4rem; color: var(--muted); font-size: .875rem; }
+.organization-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.manual-order summary { cursor: pointer; margin-top: .2rem; font-size: .9rem; }
+.ordering-actions { margin-bottom: 1.2rem; }
+.delete-action { margin-top: 2rem; }
 #article-list button[aria-current="page"] { border-left: 2px solid var(--fg); background: var(--line); }
 #article-list .exercise-item { padding-left: 1.2rem; font-size: .9rem; }
 fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
