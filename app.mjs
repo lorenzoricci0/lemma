@@ -19,11 +19,25 @@ try {
   const response = await fetch(siteURL('home.json'), {cache: 'no-store'});
   if (response.ok) fixedHome = await response.json();
 } catch { /* La home pubblica rimane leggibile anche senza il sorgente statico. */ }
+// Conserva gli URL della head quando pushState cambia il percorso.
+for (const link of document.querySelectorAll('link[rel="stylesheet"][href]')) link.href = new URL(link.getAttribute('href'), location.href).href;
 let editorStyle = document.querySelector('link[data-editor-style]');
-if (!editorStyle) {
-  editorStyle = document.createElement('link'); editorStyle.rel = 'stylesheet'; editorStyle.href = siteURL('admin/editor.css');
-  editorStyle.dataset.editorStyle = ''; document.head.append(editorStyle);
+const needsEditorStyle = !editorStyle;
+if (needsEditorStyle) {
+  editorStyle = document.createElement('link'); editorStyle.rel = 'stylesheet';
+  editorStyle.dataset.editorStyle = '';
 }
+// Mantieni il CSS attivo e attendine il caricamento prima di montare le viste.
+// Disabilitare un link ancora in caricamento può annullarne la richiesta.
+editorStyle.href = siteURL('admin/editor.css');
+editorStyle.disabled = false;
+const editorStyleReady = new Promise(resolve => {
+  if (editorStyle.sheet) { resolve(); return; }
+  editorStyle.addEventListener('load', resolve, {once: true});
+  editorStyle.addEventListener('error', resolve, {once: true});
+});
+if (needsEditorStyle) document.head.append(editorStyle);
+await editorStyleReady;
 
 function internal(value) {
   const url = new URL(value, location.href);
@@ -37,7 +51,6 @@ async function typeset() {
 
 function mount() {
   const path = location.pathname.slice(base.pathname.length);
-  editorStyle.disabled = !path.startsWith('admin/');
   const context = {client, navigate, siteURL, signal: active.signal, safeDestination: value => internal(value)?.href || siteURL('index.html')};
   if (path.startsWith('admin/')) {
     if (!client.authenticated) { navigate(siteURL('accedi/?next=' + encodeURIComponent(location.href)), {replace: true}); return; }

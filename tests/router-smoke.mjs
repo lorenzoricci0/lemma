@@ -70,7 +70,13 @@ try {
     const doc = documents.find(doc => doc.id === id); assert.ok(doc);
     return response({type: 'file', encoding: 'base64', sha: 'sha-' + id, content: Buffer.from(JSON.stringify(doc)).toString('base64')});
   };
-  await import('../app.mjs'); await wait();
+  const mounting = import('../app.mjs'); await wait();
+  const editorStyle = document.head.children.find(link => 'editorStyle' in link.dataset);
+  assert.equal(main.children.length, 0, 'Non montare la vista prima del caricamento del CSS');
+  await editorStyle.fire('load'); await mounting; await wait();
+  assert.ok(editorStyle);
+  assert.equal(editorStyle.disabled, false);
+  assert.equal(editorStyle.href, new URL('admin/editor.css', base).href);
   assert.equal(main.children[0].children[0].textContent, 'Accedi');
   click(main.children[0].children[0]); await wait();
   assert.ok(location.pathname.endsWith('/accedi/'));
@@ -81,6 +87,8 @@ try {
   assert.ok(!main.children[0].children.some(el => el.textContent === 'Gestisci pagina'));
   click(main.children[0].children[0]); await wait();
   assert.ok(location.pathname.endsWith('/admin/'));
+  assert.equal(editorStyle.disabled, false);
+  assert.equal(document.head.children.filter(link => 'editorStyle' in link.dataset).length, 1);
   const row = document.getElementById('article-list').children.find(li => li.children.some(button => button.textContent === 'Funzioni'));
   assert.ok(row); await row.children.find(button => button.textContent === 'Funzioni').fire('click');
   assert.equal(document.getElementById('document-title').textContent, 'Funzioni');
@@ -90,6 +98,7 @@ try {
   await main.children[0].children[2].fire('click'); await wait();
   assert.equal(main.children[0].children[0].textContent, 'Accedi');
   assert.equal(fullNavigations, 0);
+  assert.equal(editorStyle.disabled, false);
   console.log('Router verificato: lettura → accesso → lettura → editor → lettura → uscita, senza ricaricamenti o persistenza del token. DOM/API simulati.');
 } finally {
   for (const [key, value] of originals) {
