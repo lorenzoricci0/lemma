@@ -27,7 +27,7 @@ export function mountEditor({client, navigate, siteURL, signal}) {
     catch { status('La bozza resta in questa scheda. Il recupero dopo la chiusura non è disponibile.', true); }
   }
   function controls() {
-    for (const id of ['upload', 'choose-file', 'new-folder', 'tex-file', 'replace-file', 'move-file', 'delete-file', 'confirm-move', 'discard-draft', 'logout']) $(id).disabled = busy || reading || !ready;
+    for (const id of ['upload', 'choose-file', 'new-folder', 'tex-file', 'replace-file', 'move-file', 'delete-file', 'delete-folder', 'confirm-move', 'discard-draft', 'logout']) $(id).disabled = busy || reading || !ready;
     $('publish').disabled = busy || reading || !current || !drafts.has(current.id) || !previewValid;
     $('discard-draft').hidden = !current || !drafts.has(current.id);
     $('download-file').disabled = !current?.tex;
@@ -81,6 +81,7 @@ export function mountEditor({client, navigate, siteURL, signal}) {
     $('breadcrumb').textContent = ['Raccolta', folder].filter(Boolean).join(' / ');
     $('document-title').textContent = current?.title || (folder ? folder.split('/').at(-1) : 'Le tue pagine, da un file.');
     $('file-actions').hidden = !current;
+    $('folder-actions').hidden = !!current || !folder;
     $('empty-state').hidden = !!current; $('preview-region').hidden = !current;
     $('move-panel').hidden = true; $('folder-panel').hidden = true;
     $('file-name').textContent = current?.filename || (current ? 'Pagina precedente' : '');
@@ -185,6 +186,23 @@ export function mountEditor({client, navigate, siteURL, signal}) {
     event.preventDefault(); let name;
     try { name = cleanFolder($('folder-name').value); if (!name) throw new Error('Inserisci il nome della cartella.'); } catch (error) { status(error.message, true); return; }
     return operation(async () => { await client.createFolder(name); if (signal.aborted) return; folder = name; current = null; collapsed.delete(name); show(); status('Cartella creata.'); });
+  });
+  $('delete-folder').addEventListener('click', () => {
+    if (!folder || current || busy || reading || !ready) return;
+    const name = folder;
+    const contains = path => path === name || path.startsWith(name + '/');
+    if (folders().some(path => path.startsWith(name + '/')) || [...docs, ...drafts.values()].some(doc => contains(folderOf(doc)))) {
+      status('La cartella contiene pagine, bozze o sottocartelle. Spostale o eliminale prima; pubblica gli spostamenti delle pagine.', true);
+      return;
+    }
+    if (!window.confirm('Eliminare la cartella vuota «' + name + '»?')) return;
+    return operation(async () => {
+      await client.removeFolder(name);
+      if (signal.aborted) return;
+      docs = client.snapshot; collapsed.delete(name);
+      folder = name.includes('/') ? name.slice(0, name.lastIndexOf('/')) : '';
+      show(); status('Cartella eliminata.');
+    });
   });
   $('discard-draft').addEventListener('click', () => {
     if (!current || busy || reading) return;

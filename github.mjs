@@ -51,6 +51,32 @@ export function createRepositoryClient(config, fetcher = globalThis.fetch.bind(g
   const clone = value => structuredClone(value);
   const conflict = () => { const error = new Error('La pagina esiste già o è stata modificata altrove. Riaprila prima di salvare; la tua bozza è conservata.'); error.status = 409; return error; };
 
+  function folderPaths(names) {
+    const result = new Set();
+    for (const name of names.filter(Boolean)) {
+      const parts = name.split('/');
+      for (let i = 1; i <= parts.length; i++) result.add(parts.slice(0, i).join('/'));
+    }
+    return [...result].sort();
+  }
+  function pageFolder(doc) {
+    const seen = new Set();
+    while (doc.parent && !seen.has(doc.id)) {
+      seen.add(doc.id); const parent = documents.find(page => page.id === doc.parent);
+      if (!parent) break;
+      doc = parent;
+    }
+    return doc.group || '';
+  }
+  async function saveFolders(next, message) {
+    const result = await request('/contents/contenuti/.folders.json', {method: 'PUT', data: {
+      message, content: encode(JSON.stringify(next, null, 2) + '\n'), branch: config.branch,
+      ...(folderRevision ? {sha: folderRevision} : {})
+    }});
+    folders = next; folderRevision = result.content.sha;
+    return [...folders];
+  }
+
   return {
     get configured() { return configured; },
     get authenticated() { return !!token; },
@@ -85,13 +111,18 @@ export function createRepositoryClient(config, fetcher = globalThis.fetch.bind(g
     },
     async createFolder(name) {
       if (typeof name !== 'string' || !name || name.length > 100 || name.split('/').some(part => !part.trim() || part === '.' || part === '..') || /[\\\x00-\x1f]/.test(name)) throw new Error('Percorso della cartella non valido.');
-      const next = [...new Set([...folders, name])].sort();
-      const result = await request('/contents/contenuti/.folders.json', {method: 'PUT', data: {
-        message: 'Crea cartella ' + name, content: encode(JSON.stringify(next, null, 2) + '\n'), branch: config.branch,
-        ...(folderRevision ? {sha: folderRevision} : {})
-      }});
-      folders = next; folderRevision = result.content.sha;
-      return [...folders];
+      return saveFolders(folderPaths([...folders, name]), 'Crea cartella ' + name);
+    },
+    async removeFolder(name) {
+      if (typeof name !== 'string' || !name) throw new Error('La raccolta principale non è eliminabile.');
+      // Controlla la versione corrente, anche se la cartella è cambiata altrove.
+      await this.list();
+      const names = folderPaths([...folders, ...documents.map(pageFolder)]);
+      if (!names.includes(name)) throw new Error('Cartella non trovata. Riapri la raccolta.');
+      if (names.some(path => path.startsWith(name + '/')) || documents.some(doc => pageFolder(doc) === name)) {
+        throw new Error('La cartella contiene pagine o sottocartelle. Spostale o eliminale prima.');
+      }
+      return saveFolders(names.filter(path => path !== name), 'Elimina cartella ' + name);
     },
     section(id, anchor) {
       const doc = documents.find(d => d.id === id);

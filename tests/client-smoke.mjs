@@ -157,6 +157,46 @@ try {
   await elements['delete-file'].click(); await wait();
   assert.ok(!client.snapshot.some(doc => doc.id === 'norme-2'));
   assert.ok([...storage.values()].every(value => !value.includes(testCredential)));
+  // Cartelle: blocco dei contenuti, cancellazione annullata, errori e persistenza.
+  const selectFolder = async name => {
+    const row = elements['article-list'].children.find(li => li.children.some(button => button.textContent === name));
+    assert.ok(row, 'Cartella visibile: ' + name);
+    await row.children.find(button => button.textContent === name).click();
+  };
+  elements['page-search'].value = ''; await elements['page-search'].fire('input');
+  await elements['new-folder'].click(); elements['folder-name'].value = 'Temporanea/Figlia'; await elements['folder-form'].fire('submit');
+  await assert.rejects(client.removeFolder(''), /principale/);
+  await assert.rejects(client.removeFolder('Temporanea'), /sottocartelle/);
+  await selectFolder('Temporanea'); await elements['delete-folder'].click();
+  assert.ok(elements['save-status'].textContent.includes('sottocartelle'));
+  await selectFolder('Figlia');
+  assert.equal(elements['folder-actions'].hidden, false);
+  window.confirm = () => false; const beforeCancel = requests.length;
+  await elements['delete-folder'].click(); assert.equal(requests.length, beforeCancel);
+  assert.ok(client.folders.includes('Temporanea/Figlia'));
+  window.confirm = () => true; rejectNextWrite = true;
+  await elements['delete-folder'].click();
+  assert.ok(elements['save-status'].textContent.includes('rifiutato'));
+  assert.ok(client.folders.includes('Temporanea/Figlia'));
+  await elements['delete-folder'].click();
+  assert.ok(!client.folders.includes('Temporanea/Figlia'));
+  assert.ok(client.folders.includes('Temporanea'));
+  assert.equal(elements['document-title'].textContent, 'Temporanea');
+  await elements['delete-folder'].click();
+  assert.ok(!client.folders.includes('Temporanea'));
+  assert.equal(elements['folder-actions'].hidden, true);
+  await client.list(); assert.ok(!client.folders.some(name => name.startsWith('Temporanea')));
+  // Le bozze impediscono la cancellazione anche quando GitHub non ha ancora pagine.
+  await elements['new-folder'].click(); elements['folder-name'].value = 'Bozze'; await elements['folder-form'].fire('submit');
+  await elements.upload.click(); await upload('bozza.tex', tex); await wait();
+  await selectFolder('Bozze'); await elements['delete-folder'].click();
+  assert.ok(elements['save-status'].textContent.includes('bozze'));
+  const draftRow = elements['article-list'].children.find(li => li.children.some(button => button.textContent === 'bozza.tex'));
+  await draftRow.children.find(button => button.textContent === 'bozza.tex').click();
+  await elements['discard-draft'].click(); await elements['delete-folder'].click();
+  assert.ok(!client.folders.includes('Bozze'));
+  await assert.rejects(client.removeFolder('Geometria'), /pagine/);
+  assert.ok(client.snapshot.some(doc => doc.id === 'norme'));
   controller.abort();
   const main = new Element();
   globalThis.document = {body: {dataset: {documentId: 'norme'}}, createElement: () => new Element(), querySelector: () => main};

@@ -11,6 +11,7 @@ const client = {
   preview(doc) { doc = validateDocument(doc, documents); return {html: renderDocument(doc, documents, siteURL), url: documentURL(doc)}; },
   async save(doc) { const saved = {...validateDocument(doc, documents), revision: 'review-' + Date.now()}; documents = documents.filter(d => d.id !== doc.id).concat(saved); return saved; },
   async createFolder(name) { folders.push(name); },
+  async removeFolder(name) { folders = folders.filter(path => path !== name); },
   async remove(id) { documents = documents.filter(doc => doc.id !== id); }, logout() {}
 };
 mountEditor({client, siteURL, navigate: url => location.assign(url), signal: new AbortController().signal});
