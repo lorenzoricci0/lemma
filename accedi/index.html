@@ -11,15 +11,18 @@
 <script type="module" src="../app.mjs"></script>
 </head>
 <body>
-<main class="content">
+<main class="content access-page">
 <a class="back" href="../index.html" aria-label="Pagina principale">∞</a>
-<h1 id="login-title">Accedi</h1>
+<h1 id="login-title">Accedi alla raccolta</h1>
+<p class="muted">Carica i tuoi file .tex e pubblica le pagine.</p>
 <form id="login-form" class="login-form">
   <label for="key" id="key-label">Token GitHub</label>
   <input id="key" name="key" type="password" autocomplete="off" maxlength="1024" required autofocus>
-  <p class="muted">Usa un token GitHub limitato al repository del progetto, con permesso <code>Contents: Read and write</code>.</p>
-  <p class="muted">Il token rimane nella memoria di questa scheda. Ricaricando la pagina o chiudendola dovrai accedere nuovamente.</p>
-  <p><a id="create-token" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Crea un token su GitHub</a></p>
+  <p class="muted">L’accesso dura finché questa scheda rimane aperta.</p>
+  <details class="access-help"><summary>Come ottenere il token</summary>
+    <p>Crea un token GitHub limitato al repository della raccolta, con permesso <code>Contents: Read and write</code>.</p>
+    <p><a id="create-token" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Crea un token su GitHub ↗</a></p>
+  </details>
   <button id="login-button" type="submit" disabled>Accedi</button>
   <p id="login-status" class="muted" role="status" aria-live="polite"></p>
 </form>

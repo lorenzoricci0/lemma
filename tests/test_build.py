@@ -5,6 +5,8 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -127,6 +129,25 @@ class BuildTests(unittest.TestCase):
             with self.assertRaises(ValueError): builder.documents(root)
             (root / 'contenuti/funzioni--esercizi.json').unlink()
             with self.assertRaises(ValueError): builder.documents(root)
+
+    def test_tex_source_is_compiled_before_publishing(self):
+        raw = dict(id='norme', tex=r'\title{Norme} Testo $x$.', filename='norme.tex', note='', kind='article', parent='', group='Analisi', order=100)
+        (self.root / 'contenuti/norme.json').write_text(json.dumps(raw))
+        for path in (self.root / 'contenuti').glob('*.json'):
+            if path.stem != 'norme':
+                path.unlink()
+        result = SimpleNamespace(returncode=0, stdout=json.dumps([dict(raw, title='Norme', body='Testo $x$.')]), stderr='')
+        with patch.object(builder.shutil, 'which', return_value='/test/node'), patch.object(builder.subprocess, 'run', return_value=result) as compile_tex:
+            with tempfile.TemporaryDirectory() as temporary:
+                builder.build(self.root, Path(temporary))
+                compiled = (Path(temporary) / 'articoli/norme/index.html').read_text()
+                self.assertIn('Testo $x$.', compiled)
+                self.assertIn('<h1>Norme</h1>', compiled)
+            self.assertEqual(json.loads(compile_tex.call_args.kwargs['input'])[0]['tex'], raw['tex'])
+        self.assertNotIn('body', json.loads((self.root / 'contenuti/norme.json').read_text()))
+        with patch.object(builder.shutil, 'which', return_value=None):
+            with self.assertRaisesRegex(ValueError, 'Node.js'):
+                builder.documents(self.root)
 
     def test_client_renderer_matches_published_math_fixtures(self):
         for fixture in json.loads((ROOT / 'tests/render-fixtures.json').read_text()):

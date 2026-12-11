@@ -1,130 +1,77 @@
 # Lemma
 
-Una raccolta di articoli matematici collegati tra loro, con eventuali sottopagine di esercizi. Il repository è [lorenzoricci0/lemma](https://github.com/lorenzoricci0/lemma), separato dal sito personale. Il sito è su [GitHub Pages](https://lorenzoricci0.github.io/lemma/).
+Una raccolta di pagine matematiche, con un’amministrazione basata sui file `.tex`.
 
-## Uso del sito
+Repository: [lorenzoricci0/lemma](https://github.com/lorenzoricci0/lemma). Sito: [GitHub Pages](https://lorenzoricci0.github.io/lemma/).
 
-Il sito e l’editor sono statici e funzionano su GitHub Pages. Non servono un server applicativo, un database o un servizio di autenticazione aggiuntivo.
+## Il flusso
 
-1. Aprire **Accedi** nel sito.
-2. Inserire un token GitHub autorizzato per il repository del progetto.
-3. Usare **Nuova pagina**, **Modifica** o **modifica** accanto a una sezione.
-4. Scrivere il testo con formule LaTeX e controllare l’anteprima.
-5. Premere **Salva** (anche Cmd+S / Ctrl+S). L’articolo viene registrato nel repository; GitHub Actions rigenera e pubblica il sito.
+1. Aprire **Accedi** e inserire un token GitHub della raccolta.
+2. Scegliere una cartella nell’explorer.
+3. Trascinare un `.tex` nell’area principale, oppure usare **Carica .tex**.
+4. Controllare l’anteprima e premere **Pubblica**.
 
-Il token rimane soltanto nella memoria JavaScript della scheda. La navigazione interna conserva l’accesso; ricaricare la pagina, chiudere la scheda o scegliere **Esci** cancella l’accesso locale. Il token non viene scritto nel repository, nei cookie, nel localStorage o nel sessionStorage. Le nuove schede richiedono un nuovo accesso. «Esci» dimentica il token nella scheda, senza revocarlo sul proprio account GitHub.
+Ogni file prepara una pagina. Titolo e contenuto provengono dal `.tex`; non c’è un editor Markdown nel pannello. Per aggiornare una pagina, selezionarla e usare **Sostituisci .tex**, poi **Pubblica**. Il collegamento della pagina resta uguale anche se cambiano titolo, nome del file o cartella. Un nuovo caricamento con lo stesso nome crea una pagina distinta; non sovrascrive una pagina pubblicata.
 
-Le bozze dei contenuti vengono conservate nel localStorage del browser, separatamente per repository, articolo e sezione. Una bozza basata su una versione precedente può essere recuperata esplicitamente dall’editor. Le versioni salvate sono nella cronologia Git del repository. Se una pagina è stata modificata altrove, il salvataggio viene rifiutato per evitare sovrascritture.
+**Scarica sorgente** restituisce il file originale, con tutte le definizioni. **Sposta**, oppure il trascinamento su una cartella, prepara lo spostamento: diventa pubblico premendo **Pubblica**. **Nuova cartella** accetta percorsi come `Analisi/Limiti` e conserva anche le cartelle vuote. La ricerca filtra per titolo, nome del file e percorso.
 
-Dopo un salvataggio, nella stessa scheda le pagine aggiornate sono leggibili immediatamente. I visitatori e le altre schede vedranno la nuova versione quando la pubblicazione di GitHub Pages sarà terminata. Se la pubblicazione fallisce, il sorgente salvato resta su GitHub; verificare la relativa esecuzione nella sezione Actions.
+Le bozze rimangono nel browser, separate per repository; un punto accanto al file indica una modifica da pubblicare. Si possono selezionare altre pagine senza perdere la bozza. **Scarta bozza** ripristina la versione pubblicata. **Elimina** rimuove la pagina dal repository e avvia l’aggiornamento del sito, dopo una conferma. La cronologia Git conserva le versioni precedenti. Una modifica esterna alla stessa pagina impedisce la sovrascrittura: scaricare il proprio sorgente, scartare la bozza e sostituire il file sulla versione aggiornata.
 
-## Collegare un repository e pubblicare
+## LaTeX e formule
 
-Il repository `lorenzoricci0/lemma` e GitHub Pages sono già configurati. Le indicazioni seguenti valgono anche per riprodurre la configurazione in un altro repository. Il sito personale resta separato.
+Il `.tex` originale è il sorgente conservato. L’anteprima e la pubblicazione ricavano da esso il contenuto web con lo stesso parser. Il documento può includere `\title`, `\section`, sottosezioni, enfasi, liste semplici e formule. Sono accettati file autonomi UTF-8 fino a 500 KB. Il titolo viene da `\title{…}`, oppure dal nome del file.
 
-Quando il repository è pronto:
+La matematica è interpretata da MathJax 4.0.0. Sono conservate le definizioni con `\newcommand`, `\renewcommand`, `\def`, `\let`, `\DeclareMathOperator`, `\newenvironment` e `\renewenvironment`, compresi gli argomenti facoltativi gestiti da MathJax. Raccogliere le definizioni nel preambolo o all’inizio di un frammento. Non viene riprodotta la gestione degli ambiti di un compilatore TeX completo. Il parser non espande le macro in proprio: ogni formula riceve le definizioni in un ambito isolato. I pacchetti del preambolo non vengono caricati.
 
-1. Caricare il progetto nel nuovo repository pubblico.
-2. In **Settings → Pages → Build and deployment**, scegliere **GitHub Actions**.
-3. Il workflow `.github/workflows/pages.yml` verifica il progetto, genera `dist/` e pubblica la wiki.
-4. Ogni salvataggio dall’editor crea un commit nel branch configurato, avviando una nuova pubblicazione.
+Un esempio pronto da caricare è [macro-e-ambienti.tex](examples/macro-e-ambienti.tex). Inclusioni, immagini, tabelle, bibliografie e comandi di impaginazione non supportati vengono segnalati; non è una compilazione LaTeX completa. Per `\providecommand` usare `\newcommand`. I problemi matematici rilevati nell’anteprima impediscono la pubblicazione. Se MathJax non è raggiungibile, l’anteprima avverte che sta mostrando il sorgente delle formule.
 
-Il workflow compila automaticamente `site-config.json` con proprietario, repository e branch predefinito. Il file nel progetto punta a `lorenzoricci0/lemma`; l’accesso richiede che il repository sia stato creato e che il token lo autorizzi. Per una compilazione manuale:
+## Accesso e pubblicazione
 
-```sh
-python3 scripts/build.py --output dist --repository proprietario/repository --branch main
-```
+Il sito e l’admin sono statici: non richiedono un database o un server applicativo. L’accesso usa un fine-grained personal access token GitHub, limitato al repository del progetto, con **Contents → Read and write**. Non serve concedere il permesso Workflows.
 
-Sono supportati sia l’indirizzo di progetto `https://proprietario.github.io/repository/` sia un dominio personalizzato. I percorsi di navigazione e accesso sono relativi alla cartella in cui è pubblicato il sito.
+Il token rimane soltanto nella memoria JavaScript della scheda. Non viene scritto nel repository, nei cookie, nel localStorage o nel sessionStorage. La navigazione interna conserva l’accesso; un ricaricamento, la chiusura della scheda o **Esci** lo cancellano localmente. **Esci** non revoca il token sull’account GitHub.
 
-## Token GitHub
+**Pubblica** crea un commit nel branch configurato. GitHub Actions genera il sito e lo pubblica su Pages. Nella stessa scheda le pagine salvate sono consultabili subito; i visitatori vedono l’aggiornamento al termine della pubblicazione. Se il workflow fallisce, il sorgente resta salvato su GitHub.
 
-Dal collegamento **Crea un token su GitHub** nella pagina di accesso, creare un **fine-grained personal access token**:
+Per configurare un altro repository, impostare `site-config.json` e scegliere **Settings → Pages → GitHub Actions**. Il workflow compila proprietario, repository e branch automaticamente. Il sito personale rimane separato.
 
-- Resource owner: il proprietario del repository.
-- Repository access: **Only select repositories**, scegliendo soltanto quello del progetto.
-- Repository permissions: **Contents → Read and write**. Non serve concedere il permesso Workflows.
-- Scegliere una scadenza adeguata; alla scadenza si può sostituire il token.
+## Sorgenti e compatibilità
 
-Inserire il token soltanto nel campo di accesso del sito. Non inserirlo nei file, nelle impostazioni pubbliche o nei messaggi. Se il branch richiede pull request o blocca i commit diretti, questa prima versione dell’editor segnala il rifiuto: è pensata per scrittura diretta nel branch scelto.
+- `contenuti/*.json` contiene l’identificativo stabile, il percorso della cartella e il sorgente originale `tex`, con il suo `filename`. Questo involucro consente di salvare sorgente e collocazione insieme. Il testo derivato e il titolo non vengono duplicati nei nuovi salvataggi.
+- `contenuti/.folders.json` conserva le cartelle esplicite, comprese quelle vuote.
+- Le pagine precedenti con `body` Markdown restano leggibili. Nell’admin si aggiornano sostituendole con un `.tex`; non viene inventato un sorgente LaTeX per quelle pagine.
+- `home.json` contiene i testi fissi della home, che elenca le pagine pubblicate.
+- `admin/` contiene l’interfaccia e il parser TeX; `content.mjs` il renderer condiviso; `github.mjs` l’accesso al repository.
+- `scripts/build.py` genera il sito. Per i sorgenti TeX richiama `scripts/tex-render.mjs`, usando lo stesso parser dell’anteprima.
 
-Il sito usa le API GitHub per leggere e scrivere esclusivamente `contenuti/*.json`. GitHub applica i permessi. L’editor verifica l’accesso al repository e al branch; il salvataggio verifica anche il permesso di scrittura effettivo.
+L’artefatto pubblico non comprende sorgenti editoriali, test o strumenti di compilazione. Il repository open source conserva i sorgenti. Non modificare direttamente `articoli/` e `index.html`: sono generati.
 
-## Organizzazione delle pagine
+## Anteprima e verifiche
 
-Dopo l’accesso, **Pagine** apre il pannello della raccolta, con albero delle pagine a sinistra e testo/anteprima a destra.
-
-- **Nuova pagina** crea una voce principale. Il campo **Gruppo** permette di scegliere un gruppo esistente o crearne uno scrivendone il nome. Vuoto significa «Articoli».
-- **Pagina principale** colloca una pagina sotto un’altra. Le sottopagine seguono il gruppo della loro pagina principale. Sono possibili più livelli; i cicli sono vietati.
-- **Nuova sottopagina** prepara una pagina collegata alla voce selezionata. **Tipo** distingue articoli ed esercizi; gli esercizi richiedono una pagina principale.
-- **Sposta su / Sposta giù** cambiano l’ordine fra le pagine dello stesso gruppo o della stessa pagina principale. Prima di spostare, salvare le eventuali modifiche al testo.
-- Titolo, gruppo e pagina principale si possono cambiare mantenendo lo stesso URL.
-- **Elimina pagina** richiede conferma. Prima di eliminare una pagina con sottopagine, spostare o eliminare queste ultime. Le versioni precedenti restano nella cronologia GitHub.
-
-La **home è fissa**: non compare nell’editor e non accetta salvataggi dall’applicazione. Mostra automaticamente gruppi e gerarchie della raccolta. I suoi testi si mantengono nel file `home.json` del progetto, non in `contenuti/`.
-
-Il sito iniziale contiene soltanto la home: le precedenti pagine dimostrative sono state rimosse. Gli esempi usati dai test sono interni alla cartella `tests/` e non vengono pubblicati.
-
-## Modificare testo e sezioni
-
-**Modifica** nell’header apre sempre la pagina intera. **modifica** accanto a un titolo apre quella sezione e le sue sottosezioni. Il selettore **Testo da modificare** permette in ogni momento di passare a **Pagina intera**, **Introduzione** oppure a una sezione specifica. Sono raggiungibili anche il testo prima del primo titolo e le sezioni fino al sesto livello.
-
-Durante la modifica di una sezione, i metadati della pagina sono disabilitati. Tornando a **Pagina intera** diventano modificabili. Il salvataggio della sezione conserva il testo esterno alla sezione e l’ancora originale.
-
-## Testo e LaTeX
-
-Il testo usa un sottoinsieme Markdown: paragrafi separati da righe vuote, `## Titolo`, `### Sottotitolo`, liste, `*corsivo*`, `**grassetto**` e `[testo](indirizzo)`. Non serve scrivere HTML, che viene trattato come testo.
-
-```text
-Una funzione è indicata con \(f\colon A\to B\).
-
-## Dominio
-
-\[
-f(x)=\frac{x+1}{x-2},\qquad D_f=\mathbb{R}\setminus\{2\}.
-\]
-```
-
-Sono supportati anche `$...$` e `$$...$$`. La barra dell’editor inserisce titoli, formule, frazioni e collegamenti. Per collegare una voce: `[titolo](../identificativo/index.html)`. Un titolo può avere un riferimento esplicito, ad esempio `## Dominio {#dominio}`.
-
-Le formule sono rese con MathJax 4.0.0, caricato da CDN. Il font Latin Modern Roman usa gli URL pubblici del sito personale. Entrambi richiedono una connessione; senza il font si usa Times New Roman/Times. Non si tratta di un compilatore di documenti LaTeX completi.
-
-## File
-
-- `contenuti/*.json`: sorgenti delle pagine modificabili. La cartella inizialmente contiene soltanto `.gitkeep`.
-- `home.json`: testi fissi della home, esclusi dall’editor.
-- `scripts/build.py`: generatore eseguito da GitHub Actions durante la pubblicazione.
-- `content.mjs`: renderer, sezioni, gruppi e gerarchie per il browser.
-- `github.mjs`: accesso alle API GitHub e token in memoria.
-- `app.mjs`: navigazione interna, che conserva l’accesso senza ricaricare la pagina.
-- `wiki.mjs`, `admin/`, `accedi/`: comandi nelle pagine, editor e accesso.
-- `style.css`, `math-config.js`: stile degli articoli e formule.
-- `site-config.json`: metadati pubblici del repository, senza credenziali.
-- `articoli/`, `index.html`: pagine generate; non modificarle direttamente.
-- `dist/`: pacchetto pubblico generato, escluso dal repository.
-
-L’artefatto pubblico non comprende sorgenti editoriali, test, strumenti di compilazione o configurazioni private. I sorgenti restano comunque pubblici nel repository open source.
-
-## Anteprima facoltativa sul computer
-
-Per leggere le pagine basta aprire `index.html`. I moduli dell’editor richiedono HTTP/HTTPS; per provarli prima della pubblicazione, usare `Avvia editor.command` su Mac, oppure:
+Per valutare l’interfaccia senza accesso a GitHub:
 
 ```sh
+python3 scripts/review.py
+```
+
+Aprire `anteprima.html` direttamente nel browser. Contiene dati di prova e simula i salvataggi soltanto in memoria; non viene pubblicato nel sito. Con `?empty` si può mostrare la raccolta vuota. Formule e font richiedono la connessione ai rispettivi CDN.
+
+Per compilare i contenuti servono Python 3.9+ e Node.js 22+:
+
+```sh
+python3 scripts/build.py --output dist
 python3 scripts/preview.py
 ```
 
-Questo serve soltanto una copia statica locale: non gestisce accesso o salvataggi. Anche nell’anteprima, un editor collegato salva su GitHub. Prima di usare l’accesso, il repository configurato deve esistere su GitHub. Python 3.9 o successivo serve per compilazione/anteprima, non per visitare o modificare il sito pubblicato.
-
-## Verifiche
+L’anteprima HTTP serve una copia statica. L’admin reale, anche in locale, salva nel repository configurato quando si accede. Per scegliere un eseguibile Node non presente nel PATH si può impostare `LEMMA_NODE`.
 
 ```sh
 python3 -m unittest discover -s tests -v
+node tests/tex-smoke.mjs
 node tests/client-smoke.mjs
 node tests/router-smoke.mjs
 ```
 
-I test verificano il pacchetto pubblico, collegamenti e asset, corrispondenza tra formule pubblicate e anteprima, gestione delle sezioni, API GitHub simulate, Unicode, SHA e conflitti, bozze, errori di permesso, URL con sottocartella e token in sola memoria. Non sostituiscono la verifica visiva o una prova con repository e credenziale reali.
+I test verificano sorgenti originali, renderer, pubblicazione statica, cartelle, bozze, API GitHub simulate, sostituzioni, conflitti, URL stabili e autenticazione senza persistenza del token. Le prove simulate non sostituiscono una verifica visiva e una pubblicazione reale.
 
-Il riferimento visivo resta il sito personale di Lorenzo Ricci: colonna di 640 px, Latin Modern Roman, palette monocromatica, simbolo ∞ di ritorno e titoli senza cornici. Il sito non contiene articoli dimostrativi o fonti esterne inventate. Il codice è distribuito con licenza MIT; le risorse esterne avranno fonti e licenze proprie.
-
-Riferimenti: [API dei contenuti GitHub](https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents), [workflow per GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+Lo stile del sito e dell’admin usa Latin Modern Roman, spaziatura ampia e una palette monocromatica, con supporto per schermi piccoli e modalità scura. Codice distribuito con licenza MIT.

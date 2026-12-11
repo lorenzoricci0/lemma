@@ -1,0 +1,24 @@
+\documentclass{article}
+\title{Norme e sistemi}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\prodotto}[2][u]{\langle #1,#2\rangle}
+\DeclareMathOperator{\rank}{rank}
+\newenvironment{sistema}
+  {\begin{equation}\begin{aligned}}
+  {\end{aligned}\end{equation}}
+
+\begin{document}
+\maketitle
+
+\section{Una norma}
+Per $x\in\R^n$, scriviamo $\norm{x}$.
+Il prodotto scalare si indica con $\prodotto{v}$ oppure $\prodotto[x]{y}$.
+
+\section{Un sistema}
+\begin{sistema}
+x+y &= 3 \\
+x-y &= 1
+\end{sistema}
+\end{document}

@@ -84,116 +84,94 @@ assert.ok(!JSON.stringify(client).includes(testCredential));
 assert.ok(!files.get(integral.id).text.includes('revision'));
 
 class Element {
-  constructor(tag = 'div') {
-    this.tagName = tag.toUpperCase(); this.value = ''; this.textContent = ''; this.hidden = false; this.disabled = false;
-    this.children = []; this.listeners = {}; this.attributes = {}; this.dataset = {}; this.selectionStart = 0; this.selectionEnd = 0;
-    this.classList = {toggle() {}, add() {}}; this.style = {setProperty() {}};
-  }
-  addEventListener(event, callback, options) {
-    const entry = {callback, signal: options?.signal}; (this.listeners[event] ??= []).push(entry);
-  }
+  constructor() { this.value = ''; this.textContent = ''; this.children = []; this.listeners = {}; this.attributes = {}; this.classList = {toggle() {}, add() {}, remove() {}}; this.style = {setProperty() {}}; }
+  addEventListener(event, callback, options) { (this.listeners[event] ??= []).push({callback, signal: options?.signal}); }
   setAttribute(key, value) { this.attributes[key] = value; }
-  append(...elements) { this.children.push(...elements); }
-  prepend(...elements) { this.children.unshift(...elements); }
-  replaceChildren(...elements) { this.children = elements; }
+  append(...items) { this.children.push(...items); }
+  prepend(...items) { this.children.unshift(...items); }
+  replaceChildren(...items) { this.children = items; }
   focus() {}
+  querySelector() { return null; }
   querySelectorAll() { return []; }
-  async fire(event = 'click') { await Promise.all((this.listeners[event] || []).filter(entry => !entry.signal?.aborted).map(entry => entry.callback({preventDefault() {}}))); }
+  async fire(event = 'click', details = {}) { await Promise.all((this.listeners[event] || []).filter(entry => !entry.signal?.aborted).map(entry => entry.callback({preventDefault() {}, stopPropagation() {}, ...details}))); }
   click() { return this.fire(); }
-  requestSubmit() { return this.fire('submit'); }
-  setRangeText(text, start, end) { this.value = this.value.slice(0, start) + text + this.value.slice(end); }
-  setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; }
 }
 const originalGlobals = new Map(['document', 'window', 'location', 'localStorage', 'DOMParser'].map(key => [key, globalThis[key]]));
-const wait = (ms = 20) => new Promise(resolve => setTimeout(resolve, ms));
+const wait = () => new Promise(resolve => setTimeout(resolve, 25));
 const controller = new AbortController();
 const siteURL = path => new URL(path, 'https://example.github.io/wiki/').href;
 let redirected = '';
 const navigate = url => { redirected = url; };
 try {
-  const ids = ['title', 'note', 'body', 'parent', 'save-status', 'article-list', 'connection-status', 'parent-field', 'fields', 'save', 'new-child', 'open-page', 'editor-title', 'preview', 'preview-status', 'new-article', 'article-form', 'return-to-page', 'scope', 'kind', 'group', 'group-field', 'group-options', 'order', 'move-up', 'move-down', 'delete-page', 'link-target'];
-  const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
-  const buttons = ['heading', 'inline', 'display', 'fraction', 'link'].map(key => { const button = new Element('button'); button.dataset.insert = key; return button; });
+  const fields = new Map();
+  const elements = new Proxy({}, {get(_, id) { if (!fields.has(id)) fields.set(id, new Element()); return fields.get(id); }});
   const storage = new Map();
-  globalThis.document = {getElementById: id => elements[id], createElement: tag => new Element(tag), querySelectorAll: () => buttons, addEventListener() {}};
-  globalThis.window = {addEventListener() {}};
-  globalThis.location = {origin: 'https://example.github.io', href: siteURL('admin/?id=funzioni&section=dominio'), pathname: '/wiki/admin/', search: '?id=funzioni&section=dominio'};
+  globalThis.document = {getElementById: id => elements[id], createElement: () => new Element(), addEventListener() {}};
+  globalThis.window = {addEventListener() {}, confirm: () => true};
+  globalThis.location = {search: '?id=funzioni'};
   globalThis.localStorage = {getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key)};
-  globalThis.DOMParser = class { parseFromString() { return {querySelector: () => new Element('main')}; } };
+  globalThis.DOMParser = class { parseFromString() { return {querySelector: () => new Element()}; } };
   mountEditor({client, navigate, siteURL, signal: controller.signal}); await wait();
-  assert.equal(elements.title.disabled, true);
-  assert.ok(elements.body.value.includes('## Dominio aggiornato'));
-  elements.body.value = '## Dominio aggiornato {#dominio}\n\nNuovo paragrafo.';
-  await elements.body.fire('input');
-  rejectNextWrite = true;
-  await elements['article-form'].fire('submit');
+  assert.equal(elements['document-title'].textContent, 'Funzioni');
+  assert.equal(elements.publish.disabled, true);
+  await elements['new-folder'].click(); elements['folder-name'].value = 'Analisi/Norme';
+  await elements['folder-form'].fire('submit');
+  assert.ok(client.folders.includes('Analisi/Norme'));
+  assert.ok(files.has('.folders'));
+  const tex = String.raw`\title{Norme}\newcommand{\R}{\mathbb{R}}\newenvironment{sistema}{\begin{equation}}{\end{equation}}\begin{document}Sia $x\in\R$.\begin{sistema}x=1\end{sistema}\end{document}`;
+  const upload = (name, source) => elements['tex-file'].fire('change', {target: {files: [{name, size: source.length, text: async () => source}]}});
+  await elements.upload.click(); await upload('norme.tex', tex); await wait();
+  assert.equal(elements['document-title'].textContent, 'Norme');
+  assert.equal(elements.publish.disabled, false);
+  assert.equal(elements['file-name'].textContent, 'norme.tex');
+  assert.ok(!client.snapshot.some(doc => doc.id === 'norme'));
+  assert.ok(JSON.parse(storage.get('lemma-files:example/wiki/main'))[0].tex === tex);
+  rejectNextWrite = true; await elements.publish.click();
   assert.ok(elements['save-status'].textContent.includes('rifiutato'));
-  assert.ok(storage.has('lemma-draft:example/wiki/main:funzioni:dominio'));
-  await elements['article-form'].fire('submit');
-  assert.ok(elements['save-status'].textContent.includes('Salvato su GitHub'));
-  assert.ok(!storage.has('lemma-draft:example/wiki/main:funzioni:dominio'));
-  elements.scope.value = ''; await elements.scope.fire('change');
-  assert.ok(elements.body.value.includes('## Immagine'));
-  assert.ok(elements.body.value.includes('Nuovo paragrafo.'));
-  assert.equal(elements.title.disabled, false);
-  elements.scope.value = '__intro'; await elements.scope.fire('change');
-  assert.equal(elements.body.required, false);
-  elements.body.value = 'Premessa.'; await elements.body.fire('input');
-  await elements['article-form'].fire('submit');
-  elements.scope.value = ''; await elements.scope.fire('change');
-  assert.ok(elements.body.value.startsWith('Premessa.'));
-  assert.ok(elements.body.value.includes('## Immagine'));
-  await elements['new-article'].click();
-  elements.title.value = 'Continuità'; elements.body.value = ''; await buttons[3].click();
-  assert.ok(elements.body.value.includes('\\frac{a}{b}'));
-  await elements['article-form'].fire('submit');
-  assert.equal(elements['open-page'].href, 'https://example.github.io/wiki/articoli/continuita/index.html');
-  elements.group.value = 'Analisi'; await elements.group.fire('input');
-  assert.ok(Number(elements.order.value) > 100);
-  elements.parent.value = 'funzioni'; await elements.parent.fire('input');
-  assert.equal(elements['group-field'].hidden, true);
-  await elements['article-form'].fire('submit');
-  assert.equal(client.snapshot.find(d => d.id === 'continuita').parent, 'funzioni');
-  assert.equal(elements['open-page'].href, 'https://example.github.io/wiki/articoli/continuita/index.html');
-  // I comandi della barra non annidano delimitatori già presenti.
-  elements.body.value = '\\(x^2\\)'; elements.body.selectionStart = 0; elements.body.selectionEnd = elements.body.value.length;
-  await buttons[1].click(); assert.equal(elements.body.value, '\\(x^2\\)');
-  elements.body.selectionStart = elements.body.selectionEnd = 2;
-  await buttons[3].click();
-  assert.equal(elements.body.value, '\\(\\frac{a}{b}x^2\\)');
+  assert.equal(elements.publish.disabled, false);
+  await elements.publish.click(); await wait();
+  const saved = client.snapshot.find(doc => doc.id === 'norme');
+  assert.equal(saved.tex, tex); assert.equal(saved.group, 'Analisi/Norme');
+  assert.equal(JSON.parse(files.get('norme').text).tex, tex);
+  assert.ok(!('body' in JSON.parse(files.get('norme').text)));
+  assert.ok(!('title' in JSON.parse(files.get('norme').text)));
+  assert.ok(saved.body.includes(String.raw`\newcommand{\R}{\mathbb{R}}`));
+  assert.ok(saved.body.includes(String.raw`x\in\R`));
+  assert.equal(elements.publish.disabled, true);
+  await elements['replace-file'].click(); await upload('norme-riviste.tex', tex.replace('x=1', 'x=2')); await wait();
+  await elements.publish.click(); await wait();
+  assert.equal(client.snapshot.filter(doc => doc.id === 'norme').length, 1);
+  assert.equal(elements['open-page'].href, siteURL('articoli/norme/index.html'));
+  assert.ok(client.snapshot.find(doc => doc.id === 'norme').tex.includes('x=2'));
+  await elements['move-file'].click(); elements.destination.value = 'Geometria'; await elements['confirm-move'].click(); await wait();
+  assert.equal(client.snapshot.find(doc => doc.id === 'norme').group, 'Analisi/Norme');
+  await elements.publish.click(); await wait();
+  assert.equal(client.snapshot.find(doc => doc.id === 'norme').group, 'Geometria');
+  assert.equal(elements['open-page'].href, siteURL('articoli/norme/index.html'));
+  elements['page-search'].value = 'norme.tex'; await elements['page-search'].fire('input');
+  assert.ok(!elements['article-list'].children.some(li => li.children.some(button => button.textContent === 'Funzioni')));
+  // Un nuovo caricamento con lo stesso nome non sovrascrive una pagina pubblicata.
+  await elements.upload.click(); await upload('norme.tex', tex); await wait();
+  await elements.publish.click(); await wait();
+  assert.ok(client.snapshot.some(doc => doc.id === 'norme-2'));
+  await elements['delete-file'].click(); await wait();
+  assert.ok(!client.snapshot.some(doc => doc.id === 'norme-2'));
   assert.ok([...storage.values()].every(value => !value.includes(testCredential)));
   controller.abort();
-
-  // Lo stesso client resta in memoria passando dall’editor alla lettura.
-  const main = new Element('main'), heading = new Element('h2'); heading.id = 'dominio'; heading.textContent = 'Dominio';
-  globalThis.document = {body: {dataset: {documentId: 'funzioni'}}, createElement: tag => new Element(tag), querySelector: () => main, querySelectorAll: () => [heading]};
+  const main = new Element();
+  globalThis.document = {body: {dataset: {documentId: 'norme'}}, createElement: () => new Element(), querySelector: () => main};
   mountReader({client, navigate, siteURL});
-  assert.deepEqual(main.children[0].children.map(el => el.textContent), ['Pagine', 'Nuova pagina', 'Modifica', 'Esci']);
-  assert.equal(heading.children[0].href, siteURL('admin/?id=funzioni&section=dominio'));
-  await main.children[0].children[3].click();
-  assert.equal(client.authenticated, false); assert.equal(client.snapshot.length, 0);
-  main.replaceChildren(); heading.replaceChildren();
-  document.body.dataset.documentId = 'home';
-  await client.login(testCredential);
-  mountReader({client, navigate, siteURL});
-  assert.deepEqual(main.children[0].children.map(el => el.textContent), ['Pagine', 'Nuova pagina', 'Esci']);
-  assert.equal(heading.children.length, 0);
-  client.logout(); main.replaceChildren();
-  mountReader({client, navigate, siteURL});
-  assert.deepEqual(main.children[0].children.map(el => el.textContent), ['Accedi']);
-
-  const login = Object.fromEntries(['key', 'login-form', 'login-status', 'login-button'].map(id => [id, new Element()]));
-  globalThis.document = {getElementById: id => login[id]};
-  globalThis.location = {search: '?next=' + encodeURIComponent(siteURL('admin/'))};
+  assert.deepEqual(main.children[0].children.map(el => el.textContent), ['Raccolta', 'Gestisci pagina', 'Esci']);
+  await main.children[0].children[2].click();
+  assert.equal(client.authenticated, false);
+  const login = new Proxy({}, {get(target, id) { return target[id] ??= new Element(); }});
+  globalThis.document = {getElementById: id => login[id]}; globalThis.location = {search: ''};
   mountLogin({client, navigate, siteURL, signal: new AbortController().signal, safeDestination: value => value});
   login.key.value = testCredential; await login['login-form'].fire('submit');
   assert.equal(redirected, siteURL('admin/')); assert.equal(login.key.value, '');
-  assert.equal(createRepositoryClient({owner: 'example', repo: 'wiki', branch: 'main'}, githubFetch).authenticated, false);
-  assert.equal(createRepositoryClient({owner: '', repo: '', branch: 'main'}, githubFetch).configured, false);
-  console.log('Verificati: formule, pagina intera/introduzione/sezioni, home fissa, gruppi/ordine/sottopagine, spostamento e rimozione, URL stabili, bozze, conflitti, accesso e uscita. DOM/API GitHub simulati.');
+  await client.list(); assert.ok(client.folders.includes('Analisi/Norme'));
+  console.log('Verificati: sorgente originale, macro native, cartelle persistenti, upload/sostituzione, anteprima, pubblicazione, errori, URL stabili, ricerca, eliminazione, bozze e accesso. API/DOM simulati.');
 } finally {
   controller.abort();
-  for (const [key, value] of originalGlobals) {
-    if (value === undefined) delete globalThis[key]; else globalThis[key] = value;
-  }
+  for (const [key, value] of originalGlobals) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; }
 }

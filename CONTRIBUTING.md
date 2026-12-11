@@ -1,31 +1,23 @@
 # Contribuire
 
-La raccolta è organizzata in articoli collegati. Sono benvenuti testi originali, esercizi, correzioni e materiali esterni verificati.
+La raccolta pubblica pagine matematiche da file `.tex` autonomi.
 
 ## Dal sito
 
-Scegliere **Accedi** e inserire un token GitHub limitato al repository del progetto, con permesso **Contents: Read and write**. Il token rimane nella memoria della scheda; non va inserito nei contenuti, nel repository o nei messaggi.
+Aprire **Accedi**, poi scegliere una cartella nella **Raccolta** e caricare il file. Controllare l’anteprima e premere **Pubblica**. Per modificare una pagina, usare **Sostituisci .tex**. Il sorgente originale è scaricabile e gli URL restano stabili. Gli spostamenti di file vanno pubblicati; le cartelle nuove vengono conservate subito.
 
-**Nuova pagina** crea una voce. **Modifica** nell’header apre la voce corrente; **modifica** accanto a una sezione ne apre soltanto il testo. **Salva** crea un commit nel repository: GitHub Actions rigenera e pubblica il sito. Per una sottopagina usare **Nuova sottopagina**; per gli esercizi scegliere il tipo **Esercizi**.
+Il token GitHub deve essere limitato al repository con permesso **Contents: Read and write**. Rimane nella memoria della scheda e non va scritto nei sorgenti o nei messaggi.
 
-La home è fissa e non si modifica dal sito. Mostra gruppi e gerarchie delle pagine esistenti. Nel pannello **Pagine** si scelgono gruppo, pagina principale e ordine. **Sposta su / Sposta giù** riordinano le pagine. Titolo, tipo e collocazione possono cambiare senza cambiare URL. La gerarchia non ammette cicli. Prima di eliminare una pagina, spostare o eliminare le sue sottopagine.
+## Sorgenti
 
-## Dal repository
+I file JSON in `contenuti/` conservano sorgente `tex`, nome del file, identificativo e collocazione. Per i nuovi documenti titolo e contenuto web sono ricavati dal sorgente originale, usando il medesimo parser in anteprima e compilazione. Le vecchie pagine Markdown sono supportate per compatibilità e possono essere sostituite con file TeX.
 
-I sorgenti sono in `contenuti/`. Ogni file JSON contiene `id`, `title`, `note`, `kind`, `parent`, `group`, `order` e `body`. I testi fissi della home sono nel file `home.json` alla radice. I sorgenti non contengono token, revisioni temporanee o informazioni della sessione.
+Raccogliere macro e ambienti matematici personalizzati nel preambolo. Il renderer usa MathJax, senza caricare i pacchetti LaTeX. Un esempio è in `examples/macro-e-ambienti.tex`.
 
-Le pagine in `articoli/` e `index.html` sono generate. Dopo modifiche manuali si può eseguire `python3 scripts/build.py`. Non modificare direttamente l’HTML generato. La cronologia dei commit conserva le versioni precedenti.
+Non modificare direttamente le pagine HTML generate. Usare Python 3.9+ e Node.js 22+ per compilare con `python3 scripts/build.py --output dist`. Per provare l’interfaccia con dati locali eseguire `python3 scripts/review.py` e aprire `anteprima.html`.
 
-## Stile
+## Verifiche
 
-Il testo tratta direttamente la matematica. La navigazione tra voce ed esercizi sta nell’header, con etichette brevi. Non introdurre questi collegamenti con frasi nel corpo dell’articolo. Le note sullo stato dimostrativo restano nei metadati sotto il titolo.
+Eseguire i comandi descritti nel README. Verificare anche la leggibilità su mobile, la navigazione da tastiera e la modalità scura. Anteprima e pubblicazione devono usare il medesimo parser e renderer. Non aggiungere contenuti dimostrativi alla raccolta pubblica.
 
-Usare titoli da `#` a `######`, paragrafi separati da righe vuote, `*corsivo*`, `**grassetto**`, liste e collegamenti Markdown. Le formule usano `\(...\)` e `\[...\]`, oppure `$...$` e `$$...$$`. Per le frazioni usare `\frac{numeratore}{denominatore}`.
-
-Controllare i rimandi, la leggibilità su mobile, la navigazione da tastiera e la modalità scura. I renderer del browser e della compilazione devono mantenere la stessa resa; i test includono esempi condivisi.
-
-## Fonti
-
-Per ogni materiale esterno indicare titolo, URL, autore o fonte verificati, livello e prerequisiti, tipo, formato, licenza con riferimento ai termini e data della verifica. Inserire le informazioni nella sezione fonti della voce pertinente. Se la licenza non è dichiarata, segnalarlo senza supporla.
-
-L’accesso gratuito non implica una licenza aperta. Collegare un materiale e ripubblicarlo sono azioni diverse: non copiare file senza aver verificato il permesso. Distinguere i contributi originali dalle risorse esterne. La raccolta iniziale è vuota: gli esempi dei test non vengono pubblicati.
+Per materiale esterno citare autore, titolo, URL e licenza verificata. L’accesso gratuito non implica il permesso di ripubblicare contenuti.

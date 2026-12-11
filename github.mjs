@@ -1,7 +1,7 @@
 import {validateDocument, documentURL, sectionDocument, mergeSection, renderDocument, orderedPages} from './content.mjs';
 
 export function createRepositoryClient(config, fetcher = globalThis.fetch.bind(globalThis)) {
-  let token = '', documents = [], loaded = false;
+  let token = '', documents = [], loaded = false, folders = [], folderRevision;
   const configured = /^[a-z0-9-]+$/i.test(config.owner || '') && /^[a-z0-9_.-]+$/i.test(config.repo || '') && !!config.branch;
   const repositoryPath = `/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}`;
   const encode = text => {
@@ -32,7 +32,7 @@ export function createRepositoryClient(config, fetcher = globalThis.fetch.bind(g
         422: 'GitHub non ha accettato il salvataggio: il nome può essere già presente oppure il branch può essere protetto.',
         429: 'Troppe richieste a GitHub. Attendi prima di riprovare.'
       };
-      if (response.status === 401) { token = ''; documents = []; loaded = false; }
+      if (response.status === 401) { token = ''; documents = []; folders = []; folderRevision = undefined; loaded = false; }
       const error = new Error(messages[response.status] || 'Operazione GitHub non riuscita. Riprova.'); error.status = response.status; throw error;
     }
     return response.json();
@@ -56,6 +56,7 @@ export function createRepositoryClient(config, fetcher = globalThis.fetch.bind(g
     get authenticated() { return !!token; },
     get loaded() { return loaded; },
     get namespace() { return `${config.owner}/${config.repo}/${config.branch}`; },
+    get folders() { return [...folders]; },
     get snapshot() { return clone(documents); },
     async login(candidate) {
       candidate = candidate.trim();
@@ -63,22 +64,39 @@ export function createRepositoryClient(config, fetcher = globalThis.fetch.bind(g
       const repository = await request('', {credential: candidate});
       if (repository.permissions?.push === false) throw new Error('Questo account non ha accesso in scrittura al repository.');
       await request('/branches/' + encodeURIComponent(config.branch), {credential: candidate});
-      token = candidate; documents = []; loaded = false;
+      token = candidate; documents = []; folders = []; folderRevision = undefined; loaded = false;
     },
-    logout() { token = ''; documents = []; loaded = false; },
+    logout() { token = ''; documents = []; folders = []; folderRevision = undefined; loaded = false; },
     async list() {
       const files = await request('/contents/contenuti?ref=' + encodeURIComponent(config.branch));
       if (!Array.isArray(files)) throw new Error('Cartella dei contenuti non valida.');
       const names = files.filter(f => f.type === 'file' && f.name !== 'home.json' && /^[a-z0-9]+(?:-{1,2}[a-z0-9]+)*\.json$/.test(f.name)).map(f => f.name.slice(0, -5)).sort();
       const loadedDocs = await Promise.all(names.map(id => read(id)));
       documents = loadedDocs.map(doc => ({...validateDocument(doc, loadedDocs), revision: doc.revision, url: documentURL(doc)}));
+      const folderFile = await request('/contents/contenuti/.folders.json?ref=' + encodeURIComponent(config.branch), {missing: true});
+      if (folderFile) {
+        const names = JSON.parse(decode(folderFile.content));
+        if (!Array.isArray(names) || names.some(name => typeof name !== 'string')) throw new Error('Elenco delle cartelle non valido.');
+        folders = names; folderRevision = folderFile.sha;
+      } else { folders = []; folderRevision = undefined; }
       // I dati della raccolta sono stati caricati, anche quando non contiene pagine.
       loaded = true;
       return clone(documents);
     },
+    async createFolder(name) {
+      if (typeof name !== 'string' || !name || name.length > 100 || name.split('/').some(part => !part.trim() || part === '.' || part === '..') || /[\\\x00-\x1f]/.test(name)) throw new Error('Percorso della cartella non valido.');
+      const next = [...new Set([...folders, name])].sort();
+      const result = await request('/contents/contenuti/.folders.json', {method: 'PUT', data: {
+        message: 'Crea cartella ' + name, content: encode(JSON.stringify(next, null, 2) + '\n'), branch: config.branch,
+        ...(folderRevision ? {sha: folderRevision} : {})
+      }});
+      folders = next; folderRevision = result.content.sha;
+      return [...folders];
+    },
     section(id, anchor) {
       const doc = documents.find(d => d.id === id);
       if (!doc) throw new Error('Articolo non trovato. Riapri la raccolta.');
+      if (doc.tex !== undefined) throw new Error('Questa pagina si aggiorna sostituendo il file .tex.');
       return sectionDocument(clone(doc), anchor);
     },
     preview(payload, siteURL) {
@@ -91,16 +109,19 @@ export function createRepositoryClient(config, fetcher = globalThis.fetch.bind(g
       return {html: renderDocument(doc, all, siteURL), url: documentURL(doc)};
     },
     async save(payload) {
+      if (payload.section && payload.tex !== undefined) throw new Error('Questa pagina si aggiorna sostituendo il file .tex.');
       let doc = validateDocument(payload, documents);
       const latest = await read(doc.id, true);
       if (latest) {
         if (latest.revision !== payload.revision) throw conflict();
         if (payload.section) doc = validateDocument(mergeSection(latest, payload), documents);
       } else if (payload.revision || payload.section) throw conflict();
+      const stored = {...doc};
+      if (doc.tex !== undefined) { delete stored.body; delete stored.title; }
       const result = await request(filePath(doc.id), {
         method: 'PUT', data: {
           message: `${latest ? 'Aggiorna' : 'Crea'} ${doc.title}${payload.section ? ' — sezione ' + payload.section : ''}`,
-          content: encode(JSON.stringify(doc, null, 2) + '\n'), branch: config.branch,
+          content: encode(JSON.stringify(stored, null, 2) + '\n'), branch: config.branch,
           ...(latest ? {sha: latest.revision} : {})
         }
       });

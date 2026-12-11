@@ -16,6 +16,7 @@ class Element {
   addEventListener(event, callback, options) { (this.listeners[event] ??= []).push({callback, signal: options?.signal}); }
   async fire(event) { await Promise.all((this.listeners[event] || []).filter(entry => !entry.signal?.aborted).map(entry => entry.callback({preventDefault() {}}))); }
   querySelectorAll() { return []; }
+  querySelector() { return null; }
   focus() {}
 }
 let main = new Element(), documentClick, fullNavigations = 0;
@@ -64,6 +65,7 @@ try {
     if (!path) return response({permissions: {push: true}});
     if (path === '/branches/main') return response({name: 'main'});
     if (path === '/contents/contenuti') return response(documents.map(doc => ({name: doc.id + '.json', type: 'file'})));
+    if (path === '/contents/contenuti/.folders.json') return {ok: false, status: 404};
     const id = path.split('/').at(-1).replace(/\.json$/, '');
     const doc = documents.find(doc => doc.id === id); assert.ok(doc);
     return response({type: 'file', encoding: 'base64', sha: 'sha-' + id, content: Buffer.from(JSON.stringify(doc)).toString('base64')});
@@ -75,17 +77,17 @@ try {
   document.getElementById('key').value = key;
   await document.getElementById('login-form').fire('submit'); await wait();
   assert.equal(document.getElementById('key').value, '');
-  assert.equal(main.children[0].children[0].textContent, 'Pagine');
-  assert.ok(!main.children[0].children.some(el => el.textContent === 'Modifica'));
+  assert.equal(main.children[0].children[0].textContent, 'Raccolta');
+  assert.ok(!main.children[0].children.some(el => el.textContent === 'Gestisci pagina'));
   click(main.children[0].children[0]); await wait();
   assert.ok(location.pathname.endsWith('/admin/'));
-  const row = document.getElementById('article-list').children.find(li => li.children[0]?.textContent === 'Funzioni');
-  assert.ok(row); await row.children[0].fire('click');
-  assert.equal(document.getElementById('title').value, 'Funzioni');
-  click(document.getElementById('return-to-page')); await wait();
+  const row = document.getElementById('article-list').children.find(li => li.children.some(button => button.textContent === 'Funzioni'));
+  assert.ok(row); await row.children.find(button => button.textContent === 'Funzioni').fire('click');
+  assert.equal(document.getElementById('document-title').textContent, 'Funzioni');
+  click(document.getElementById('open-page')); await wait();
   assert.ok(location.pathname.endsWith('/articoli/funzioni/index.html'));
-  assert.deepEqual(main.children[0].children.map(el => el.textContent), ['Pagine', 'Nuova pagina', 'Modifica', 'Esci']);
-  await main.children[0].children[3].fire('click'); await wait();
+  assert.deepEqual(main.children[0].children.map(el => el.textContent), ['Raccolta', 'Gestisci pagina', 'Esci']);
+  await main.children[0].children[2].fire('click'); await wait();
   assert.equal(main.children[0].children[0].textContent, 'Accedi');
   assert.equal(fullNavigations, 0);
   console.log('Router verificato: lettura → accesso → lettura → editor → lettura → uscita, senza ricaricamenti o persistenza del token. DOM/API simulati.');

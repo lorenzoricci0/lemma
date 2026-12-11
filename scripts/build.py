@@ -8,6 +8,8 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import shutil
+import subprocess
 import unicodedata
 from urllib.parse import urlsplit
 
@@ -39,10 +41,19 @@ def revision(raw):
 
 
 def documents(root=ROOT):
+    paths = sorted(path for path in (root / 'contenuti').glob('*.json') if not path.name.startswith('.'))
+    sources = [json.loads(path.read_bytes()) for path in paths]
+    if any(isinstance(doc, dict) and 'tex' in doc for doc in sources):
+        node = os.environ.get('LEMMA_NODE') or shutil.which('node')
+        if not node:
+            raise ValueError('Per compilare i file .tex serve Node.js 22 o successivo, oltre a Python.')
+        compiled = subprocess.run([node, str(ROOT / 'scripts/tex-render.mjs')], input=json.dumps(sources), text=True, capture_output=True)
+        if compiled.returncode:
+            raise ValueError('Compilazione .tex non riuscita: ' + compiled.stderr.strip())
+        sources = json.loads(compiled.stdout)
     result = []
-    for path in sorted((root / 'contenuti').glob('*.json')):
+    for path, doc in zip(paths, sources):
         raw = path.read_bytes()
-        doc = json.loads(raw)
         if (not isinstance(doc, dict)
                 or not all(isinstance(doc.get(key), str) for key in ('id', 'title', 'note', 'kind', 'parent', 'body'))
                 or not ID.fullmatch(doc['id']) or doc['id'] != path.stem

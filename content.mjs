@@ -1,3 +1,5 @@
+import {importTeX} from './admin/tex.mjs';
+
 const ID = /^[a-z0-9]+(?:-{1,2}[a-z0-9]+)*$/;
 const MATH_SOURCE = String.raw`\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|(?<!\\)\$(?!\$)[^\n$]+\$`;
 const headingPattern = /^(#{1,6})[ \t]+(.+?)(?:[ \t]+\{#([a-z0-9-]+)\})?[ \t]*$/;
@@ -8,6 +10,11 @@ export function validateDocument(input, documents = []) {
   if (input.kind === 'home' || input.id === 'home') throw new Error('La home è fissa e non è modificabile dall’editor.');
   const doc = Object.fromEntries(['id', 'title', 'note', 'kind', 'parent', 'body', 'group'].map(key => [key, input[key] ?? '']));
   if (Object.values(doc).some(value => typeof value !== 'string')) throw new Error('Documento non valido.');
+  if (input.tex !== undefined) {
+    if (typeof input.tex !== 'string' || typeof input.filename !== 'string' || !/^[^/\\\x00-\x1f]+\.tex$/i.test(input.filename)) throw new Error('File .tex non valido.');
+    if (new TextEncoder().encode(input.tex).length > 500 * 1024) throw new Error('Il file supera il limite di 500 KB.');
+    Object.assign(doc, importTeX(input.tex, input.filename), {tex: input.tex, filename: input.filename});
+  }
   doc.title = doc.title.trim(); doc.note = doc.note.trim(); doc.body = doc.body.replace(/\r\n?/g, '\n');
   if (!doc.title || doc.title.length > 200 || doc.note.length > 500) throw new Error('Inserisci un titolo di massimo 200 caratteri. Nota: massimo 500 caratteri.');
   if (!doc.body.trim() && input.section !== '__intro') throw new Error('Il testo è vuoto.');

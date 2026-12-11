@@ -56,14 +56,17 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; overflow-y: h
 .wiki-tools { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .6rem 1rem; margin-bottom: 1.5rem; color: var(--muted); font-size: .875rem; }
 .wiki-tools button { border: 0; padding: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
 .wiki-tools a:hover, .wiki-tools button:hover { color: var(--fg); text-decoration: underline; text-underline-offset: .2em; }
-article .section-edit { margin-left: .9rem; font-size: .8rem; color: var(--muted); border: 0; font-family: inherit; white-space: nowrap; }
-.section-edit::before { content: '['; }
-.section-edit::after { content: ']'; }
 .login-form { max-width: 360px; margin-top: 2rem; }
 .login-form label { display: block; margin-top: 1rem; }
 .login-form input { width: 100%; margin-top: .5rem; padding: .6rem .7rem; }
-.login-form input, .login-form button { font: inherit; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 4px; }
+.login-form input, .login-form button { font: inherit; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 0; }
 .login-form button { margin-top: 1.4rem; padding: .5rem 1.2rem; border-color: var(--fg); cursor: pointer; }
 .login-form button:disabled { opacity: .5; cursor: default; }
 .login-form .muted { font-size: .875rem; }
 [hidden] { display: none !important; }
+
+.access-page { padding-top: clamp(2rem, 10vh, 7rem); }
+.access-page > .muted { font-size: .95rem; }
+.access-help { margin-top: 1.5rem; font-size: .875rem; line-height: 1.6; color: var(--muted); }
+.access-help summary { cursor: pointer; }
+.access-help a { border-bottom: 1px solid var(--muted); }

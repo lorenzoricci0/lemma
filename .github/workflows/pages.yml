@@ -25,10 +25,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Verifica il generatore
         run: python3 -m unittest discover -s tests -v
       - name: Verifica editor e salvataggi GitHub
         run: |
+          node tests/tex-smoke.mjs
           node tests/client-smoke.mjs
           node tests/router-smoke.mjs
       - name: Genera il sito
